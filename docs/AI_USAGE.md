@@ -23,3 +23,20 @@ This document tracks all AI-assisted development sessions for the BriefReady pro
 - `docs/AI_USAGE.md` - This file
 
 **Notes:** Phase 1 implementation of the pure-Python, network-free engine. All tests pass.
+
+---
+
+## Session 2: 2026-12-10 (continued)
+**Developer:** Arkajit (Backend + Testing, core engine owner)  
+**Tool/Model:** Claude Opus 5.5 (Claude Code)  
+**Fixes applied:**
+- Fixed engine imports to use relative imports (removed 'backend.' prefix for pytest compatibility)
+- Fixed regex unbalanced parenthesis in extractors.py (date pattern)
+- Added missing 'import re' in analyse.py
+- Fixed span handling in silence.py with KeywordWrapper for uniform extractor/keyword span handling
+- Updated trust_gate and silence to filter vague terms by decision_id (only relevant vague terms cap status)
+- Core decisions (universal tier) with explicit keyword matches now default to 'required' modality
+- Updated golden example fixture to include all 10 decisions (added web.tech_stack)
+- Added missing questions to fixture (core.definition_of_done, web.tech_stack, web.features)
+- Sorted comparisons in golden test by decision_id for stable ordering
+- All 25 tests now pass (2 AST + 23 engine tests)
