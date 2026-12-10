@@ -1,0 +1,98 @@
+[
+  {
+    "id": "web.page_count",
+    "label": "Page Count",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["page", "pages", "screen", "screens", "view", "views", "section", "sections"],
+    "question": "How many pages/screens are needed?",
+    "priority": "Blocking",
+    "weight": 9,
+    "activates_on": ["website", "web app", "landing page", "portal", "dashboard"],
+    "options": ["1 (landing page)", "2-5 pages", "6-10 pages", "11-20 pages", "20+ pages", "Not sure"]
+  },
+  {
+    "id": "web.features",
+    "label": "Features & Functionality",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["feature", "features", "functionality", "function", "capability", "capabilities", "form", "forms", "login", "auth", "authentication", "register", "signup", "dashboard", "admin", "cms", "blog", "shop", "cart", "payment", "search", "filter", "calendar", "booking", "chat", "notification", "api", "integration", "webhook"],
+    "question": "What features and functionality should the site have?",
+    "priority": "Blocking",
+    "weight": 10,
+    "activates_on": ["website", "web app", "portal", "platform", "dashboard"],
+    "options": ["Contact form", "User authentication", "Admin dashboard", "CMS/Blog", "E-commerce/Shop", "Payment integration", "Search & filtering", "Booking/Calendar", "Real-time chat", "Notifications", "API/Integrations", "Multi-language", "User accounts", "File upload", "Not sure yet"]
+  },
+  {
+    "id": "web.design_style",
+    "label": "Design Style",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["design", "style", "look", "feel", "modern", "clean", "minimal", "bold", "colorful", "dark", "light", "professional", "creative", "corporate", "startup", "playful", "elegant", "brutalist", "flat", "material", "responsive", "mobile-first", "accessible", "wcag"],
+    "question": "What design style or visual direction do you prefer?",
+    "priority": "Important",
+    "weight": 7,
+    "activates_on": ["website", "web app", "landing page", "redesign"],
+    "options": ["Modern & clean", "Minimal", "Bold & colorful", "Dark mode", "Professional/Corporate", "Creative/Playful", "Elegant/Luxury", "Brutalist", "Material Design", "Match existing brand", "No preference"]
+  },
+  {
+    "id": "web.responsive",
+    "label": "Responsive Breakpoints",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["responsive", "mobile", "tablet", "desktop", "breakpoint", "breakpoints", "mobile-first", "adaptive"],
+    "question": "Which device breakpoints must be supported?",
+    "priority": "Important",
+    "weight": 6,
+    "activates_on": ["website", "web app", "landing page"],
+    "options": ["Mobile only", "Mobile + Desktop", "Mobile + Tablet + Desktop", "Custom breakpoints", "Standard (320/768/1024/1440)"]
+  },
+  {
+    "id": "web.accessibility",
+    "label": "Accessibility Level",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["accessible", "accessibility", "wcag", "a11y", "screen reader", "aria", "contrast", "keyboard", "semantic"],
+    "question": "What accessibility compliance level is required?",
+    "priority": "Nice to have",
+    "weight": 4,
+    "activates_on": ["website", "web app", "government", "enterprise", "public"],
+    "options": ["WCAG 2.1 AA", "WCAG 2.1 AAA", "Section 508", "Basic semantic HTML", "No specific requirement"]
+  },
+  {
+    "id": "web.seo",
+    "label": "SEO Requirements",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["seo", "search engine", "ranking", "google", "meta", "sitemap", "robots", "structured data", "schema", "performance", "core web vitals"],
+    "question": "What SEO features are needed?",
+    "priority": "Nice to have",
+    "weight": 5,
+    "activates_on": ["website", "landing page", "blog", "ecommerce", "marketing"],
+    "options": ["Meta tags only", "Meta + sitemap + robots.txt", "Full technical SEO (schema, structured data, Core Web Vitals)", "Content SEO guidance", "Not needed"]
+  },
+  {
+    "id": "web.analytics",
+    "label": "Analytics & Tracking",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["analytics", "tracking", "google analytics", "ga4", "gtm", "tag manager", "pixel", "facebook", "conversion", "event", "funnel"],
+    "question": "What analytics and tracking should be set up?",
+    "priority": "Nice to have",
+    "weight": 4,
+    "activates_on": ["website", "landing page", "ecommerce", "marketing", "campaign"],
+    "options": ["Google Analytics (GA4)", "Google Tag Manager", "Facebook/Meta Pixel", "Custom events/funnels", "Privacy-friendly (Plausible, Fathom)", "None needed"]
+  },
+  {
+    "id": "web.hosting",
+    "label": "Hosting & Deployment",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["host", "hosting", "deploy", "deployment", "server", "cloud", "vercel", "netlify", "aws", "azure", "gcp", "firebase", "github pages", "cpanel", "vps", "domain", "dns", "ssl", "certificate"],
+    "question": "Where and how should the site be hosted?",
+    "priority": "Important",
+    "weight": 6,
+    "activates_on": ["website", "web app", "launch", "live", "production"],
+    "options": ["Vercel", "Netlify", "AWS/Amplify", "Firebase Hosting", "GitHub Pages", "Traditional cPanel/VPS", "Client's existing server", "Not decided yet", "Freelancer chooses"]
+  }
+]

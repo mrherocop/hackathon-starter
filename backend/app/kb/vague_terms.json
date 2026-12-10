@@ -1,0 +1,177 @@
+[
+  {
+    "term": "modern",
+    "kind": "vague",
+    "decision_id": "web.design_style",
+    "explanation": "'Modern' means different things to different people — could mean clean, trendy, minimal, or just 'not old'.",
+    "options": ["Clean & minimal", "Trendy/Current", "Bold typography", "Lots of whitespace", "Dark mode", "Micro-interactions", "3D elements", "Glassmorphism"]
+  },
+  {
+    "term": "clean",
+    "kind": "vague",
+    "decision_id": "web.design_style",
+    "explanation": "'Clean' is subjective — could mean minimal, uncluttered, well-organized, or lots of whitespace.",
+    "options": ["Minimal elements", "Lots of whitespace", "Clear hierarchy", "Simple navigation", "Limited color palette"]
+  },
+  {
+    "term": "simple",
+    "kind": "vague",
+    "decision_id": "core.scope_boundary",
+    "explanation": "'Simple' often hides complexity — a 'simple' website might still need auth, CMS, payments, etc.",
+    "options": ["Few pages", "No custom backend", "Standard components only", "No integrations", "Template-based"]
+  },
+  {
+    "term": "quickly",
+    "kind": "vague",
+    "decision_id": "core.deadline",
+    "explanation": "'Quickly' is relative — could mean days, weeks, or 'before my event next month'.",
+    "options": ["This week", "2 weeks", "1 month", "Before specific event", "ASAP but realistic"]
+  },
+  {
+    "term": "fast",
+    "kind": "vague",
+    "decision_id": "core.deadline",
+    "explanation": "Similar to 'quickly' — needs a concrete date.",
+    "options": ["This week", "2 weeks", "1 month", "Before specific event"]
+  },
+  {
+    "term": "asap",
+    "kind": "vague",
+    "decision_id": "core.deadline",
+    "explanation": "ASAP = As Soon As Possible, but without a date it's not actionable for scheduling.",
+    "options": ["This week", "2 weeks", "1 month", "When you can start"]
+  },
+  {
+    "term": "urgent",
+    "kind": "vague",
+    "decision_id": "core.deadline",
+    "explanation": "'Urgent' signals priority but not a specific deadline.",
+    "options": ["This week", "2 weeks", "1 month", "Before specific event"]
+  },
+  {
+    "term": "soon",
+    "kind": "vague",
+    "decision_id": "core.deadline",
+    "explanation": "'Soon' is vague — define the target date.",
+    "options": ["This week", "2 weeks", "1 month", "Before specific event"]
+  },
+  {
+    "term": "affordable",
+    "kind": "vague",
+    "decision_id": "core.budget",
+    "explanation": "'Affordable' varies wildly by client — always ask for a number range.",
+    "options": ["Under $500", "$500-1000", "$1000-3000", "$3000-5000", "Flexible"]
+  },
+  {
+    "term": "cheap",
+    "kind": "vague",
+    "decision_id": "core.budget",
+    "explanation": "'Cheap' is subjective and often signals unrealistic expectations.",
+    "options": ["Under $500", "$500-1000", "Lowest possible", "Need to discuss"]
+  },
+  {
+    "term": "reasonable",
+    "kind": "vague",
+    "decision_id": "core.budget",
+    "explanation": "'Reasonable' means different things to different people — ask for a range.",
+    "options": ["Market rate", "Under $3000", "$3000-10000", "Flexible"]
+  },
+  {
+    "term": "maybe",
+    "kind": "hedge",
+    "decision_id": null,
+    "explanation": "'Maybe' indicates uncertainty — the requirement is not firm.",
+    "options": ["Yes, include it", "No, exclude it", "Decide later", "Only if budget allows"]
+  },
+  {
+    "term": "might",
+    "kind": "hedge",
+    "decision_id": null,
+    "explanation": "'Might' indicates possibility, not commitment.",
+    "options": ["Yes, include it", "No, exclude it", "Decide later", "Only if budget allows"]
+  },
+  {
+    "term": "could",
+    "kind": "hedge",
+    "decision_id": null,
+    "explanation": "'Could' indicates capability or possibility, not a requirement.",
+    "options": ["Yes, include it", "No, exclude it", "Decide later", "Only if budget allows"]
+  },
+  {
+    "term": "should",
+    "kind": "hedge",
+    "decision_id": null,
+    "explanation": "'Should' is a recommendation, not a hard requirement.",
+    "options": ["Yes, required", "Nice to have", "Decide later", "Only if feasible"]
+  },
+  {
+    "term": "would like",
+    "kind": "hedge",
+    "decision_id": null,
+    "explanation": "'Would like' expresses desire, not a committed requirement.",
+    "options": ["Yes, include it", "Nice to have", "Decide later", "Only if budget allows"]
+  },
+  {
+    "term": "prefer",
+    "kind": "hedge",
+    "decision_id": null,
+    "explanation": "'Prefer' indicates preference, not a hard constraint.",
+    "options": ["Must have", "Strong preference", "Nice to have", "Flexible"]
+  },
+  {
+    "term": "ideally",
+    "kind": "hedge",
+    "decision_id": null,
+    "explanation": "'Ideally' describes the best case, not a requirement.",
+    "options": ["Must have", "Strong preference", "Nice to have", "Flexible"]
+  },
+  {
+    "term": "around",
+    "kind": "hedge",
+    "decision_id": null,
+    "explanation": "'Around' indicates approximation — ask for exact values.",
+    "options": ["Exact value needed", "Range is fine", "±10% tolerance", "±20% tolerance"]
+  },
+  {
+    "term": "approximately",
+    "kind": "hedge",
+    "decision_id": null,
+    "explanation": "'Approximately' indicates approximation — ask for exact values.",
+    "options": ["Exact value needed", "Range is fine", "±10% tolerance", "±20% tolerance"]
+  },
+  {
+    "term": "roughly",
+    "kind": "hedge",
+    "decision_id": null,
+    "explanation": "'Roughly' indicates approximation — ask for exact values.",
+    "options": ["Exact value needed", "Range is fine", "±10% tolerance", "±20% tolerance"]
+  },
+  {
+    "term": "shayad",
+    "kind": "hedge",
+    "decision_id": null,
+    "explanation": "Hindi/Urdu for 'maybe' — indicates uncertainty.",
+    "options": ["Yes, include it", "No, exclude it", "Decide later", "Only if budget allows"]
+  },
+  {
+    "term": "kaafi",
+    "kind": "vague",
+    "decision_id": null,
+    "explanation": "Hindi/Urdu for 'enough/quite' — vague degree modifier.",
+    "options": ["Define exact scope", "Moderate amount", "Sufficient for MVP", "Flexible"]
+  },
+  {
+    "term": "thoda",
+    "kind": "vague",
+    "decision_id": null,
+    "explanation": "Hindi/Urdu for 'a little/some' — vague quantity.",
+    "options": ["Define exact amount", "Small scope", "Minimal viable", "Flexible"]
+  },
+  {
+    "term": "zaroori",
+    "kind": "vague",
+    "decision_id": null,
+    "explanation": "Hindi/Urdu for 'necessary/important' — but what exactly?",
+    "options": ["Must have", "High priority", "Core feature", "Define specifics"]
+  }
+]

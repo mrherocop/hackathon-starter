@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BriefReady - Freelance Project Intake</title>
+    <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">BriefReady</h1>
+            <p class="tagline">Turn vague requests into clear briefs</p>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container">
+            <!-- Input Section -->
+            <section class="section input-section">
+                <h2>Paste Client Request</h2>
+                <textarea
+                    id="request-input"
+                    class="textarea"
+                    placeholder="e.g., Build a modern website quickly. Need it to look professional and load fast. Budget around $2000."
+                    rows="6"
+                ></textarea>
+                <div class="input-meta">
+                    <span id="char-count" class="char-count">0 / 5000 characters</span>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="ai-opt-in" disabled>
+                        <span>AI-enhanced analysis (coming soon)</span>
+                    </label>
+                </div>
+                <button id="analyse-btn" class="btn btn-primary" disabled>Analyse Request</button>
+                <p id="input-error" class="error-message hidden"></p>
+            </section>
+
+            <!-- Results Section -->
+            <section class="section results-section hidden" id="results-section">
+                <div class="section-header">
+                    <h2>Analysis Results</h2>
+                    <button id="new-analysis-btn" class="btn btn-secondary">New Analysis</button>
+                </div>
+
+                <!-- Masked Text Preview -->
+                <details class="masked-text-details">
+                    <summary>Masked Text (PII removed)</summary>
+                    <pre id="masked-text" class="masked-text"></pre>
+                </details>
+
+                <!-- Points Table -->
+                <div class="card">
+                    <h3>Extracted Points</h3>
+                    <div class="table-wrapper">
+                        <table id="points-table" class="points-table">
+                            <thead>
+                                <tr>
+                                    <th>Decision</th>
+                                    <th>Status</th>
+                                    <th>Value</th>
+                                    <th>Source Text</th>
+                                    <th>Note</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Hidden Scope -->
+                <div class="card hidden-scope-card" id="hidden-scope-card">
+                    <h3>Hidden Scope (Needs Confirmation)</h3>
+                    <ul id="hidden-scope-list" class="hidden-scope-list"></ul>
+                </div>
+
+                <!-- Questions -->
+                <div class="card">
+                    <h3>Questions for Client</h3>
+                    <ol id="questions-list" class="questions-list"></ol>
+                </div>
+
+                <!-- Brief -->
+                <div class="card brief-card">
+                    <h3>Draft Brief</h3>
+                    <dl id="brief-fields" class="brief-fields"></dl>
+                    <div class="checklist" id="checklist">
+                        <h4>Confirmed Checklist</h4>
+                        <ul id="checklist-items"></ul>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>BriefReady - Hackathon Project</p>
+        </div>
+    </footer>
+
+    <script type="module" src="/js/main.js"></script>
+</body>
+</html>

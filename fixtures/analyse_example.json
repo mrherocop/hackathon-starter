@@ -1,0 +1,192 @@
+{
+  "masked_text": "Build a modern website quickly.",
+  "redactions": [],
+  "detected_domains": ["web"],
+  "points": [
+    {
+      "decision_id": "core.deliverable",
+      "exact_text_span": {"text": "website", "start": 15, "end": 22, "origin": "request"},
+      "extracted_value": "website",
+      "negation_status": false,
+      "modality": "required",
+      "verification_status": "Confirmed",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-12-10T00:00:00Z",
+      "previous_values": [],
+      "note": "Explicit deliverable mentioned: 'website'"
+    },
+    {
+      "decision_id": "web.design_style",
+      "exact_text_span": {"text": "modern", "start": 8, "end": 14, "origin": "request"},
+      "extracted_value": "modern",
+      "negation_status": false,
+      "modality": "ambiguous",
+      "verification_status": "Unclear",
+      "confidence": 0.7,
+      "source": "rules",
+      "timestamp": "2026-12-10T00:00:00Z",
+      "previous_values": [],
+      "note": "'modern' is subjective - needs concrete references"
+    },
+    {
+      "decision_id": "core.deadline",
+      "exact_text_span": {"text": "quickly", "start": 23, "end": 30, "origin": "request"},
+      "extracted_value": "quickly",
+      "negation_status": false,
+      "modality": "ambiguous",
+      "verification_status": "Unclear",
+      "confidence": 0.6,
+      "source": "rules",
+      "timestamp": "2026-12-10T00:00:00Z",
+      "previous_values": [],
+      "note": "'quickly' is vague - needs specific date"
+    },
+    {
+      "decision_id": "web.page_count",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-12-10T00:00:00Z",
+      "previous_values": [],
+      "note": "Page count not mentioned"
+    },
+    {
+      "decision_id": "web.features",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-12-10T00:00:00Z",
+      "previous_values": [],
+      "note": "Features/functionality not specified"
+    },
+    {
+      "decision_id": "core.content_owner",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-12-10T00:00:00Z",
+      "previous_values": [],
+      "note": "Who supplies text/images/logo not mentioned"
+    },
+    {
+      "decision_id": "core.budget",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-12-10T00:00:00Z",
+      "previous_values": [],
+      "note": "Budget not mentioned"
+    },
+    {
+      "decision_id": "core.revisions",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-12-10T00:00:00Z",
+      "previous_values": [],
+      "note": "Revision limit not mentioned"
+    },
+    {
+      "decision_id": "core.definition_of_done",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-12-10T00:00:00Z",
+      "previous_values": [],
+      "note": "Acceptance criteria not defined"
+    }
+  ],
+  "hidden_scope": [
+    {
+      "trigger_span": {"text": "website", "start": 15, "end": 22, "origin": "request"},
+      "implications": [
+        "responsive design",
+        "cross-browser testing",
+        "basic SEO",
+        "analytics setup"
+      ],
+      "status": "Needs confirmation",
+      "question": "Should the website include responsive design, cross-browser testing, basic SEO, and analytics setup?"
+    }
+  ],
+  "questions": [
+    {
+      "decision_id": "core.deadline",
+      "text": "What is your target launch date?",
+      "priority": "Blocking",
+      "reason": "Asked because 'quickly' is vague — we need a concrete date to plan sprints.",
+      "options": ["ASAP", "2 weeks", "1 month", "2-3 months", "Flexible"]
+    },
+    {
+      "decision_id": "web.page_count",
+      "text": "How many pages do you need, and what should each page do?",
+      "priority": "Blocking",
+      "reason": "Asked because page count and page purposes were not mentioned.",
+      "options": ["1-3 pages", "4-10 pages", "10+ pages", "Not sure yet"]
+    },
+    {
+      "decision_id": "core.content_owner",
+      "text": "Who will provide the text, images, and logo?",
+      "priority": "Blocking",
+      "reason": "Asked because content ownership was not specified — this blocks design start.",
+      "options": ["Client provides all", "Freelancer writes/curates", "Mix of both", "Need stock content"]
+    },
+    {
+      "decision_id": "web.design_style",
+      "text": "Which 2-3 websites look 'modern' to you? Share links.",
+      "priority": "Important",
+      "reason": "Asked because 'modern' is subjective — references align expectations.",
+      "options": []
+    },
+    {
+      "decision_id": "core.budget",
+      "text": "What is your budget range, and how many revision rounds are included?",
+      "priority": "Important",
+      "reason": "Asked because budget and revision limit were not mentioned.",
+      "options": ["<$1,000", "$1,000-$5,000", "$5,000-$15,000", "$15,000+", "Prefer not to say"]
+    }
+  ],
+  "brief": {
+    "fields": [
+      {"decision_id": "core.deliverable", "label": "Deliverable", "value": "website", "status": "Confirmed"},
+      {"decision_id": "web.design_style", "label": "Design Style", "value": "To be confirmed", "status": "Missing"},
+      {"decision_id": "core.deadline", "label": "Deadline", "value": "To be confirmed", "status": "Missing"},
+      {"decision_id": "web.page_count", "label": "Page Count", "value": "To be confirmed", "status": "Missing"},
+      {"decision_id": "web.features", "label": "Features", "value": "To be confirmed", "status": "Missing"},
+      {"decision_id": "core.content_owner", "label": "Content Owner", "value": "To be confirmed", "status": "Missing"},
+      {"decision_id": "core.budget", "label": "Budget", "value": "To be confirmed", "status": "Missing"},
+      {"decision_id": "core.revisions", "label": "Revision Limit", "value": "To be confirmed", "status": "Missing"},
+      {"decision_id": "core.definition_of_done", "label": "Definition of Done", "value": "To be confirmed", "status": "Missing"}
+    ],
+    "checklist": ["Deliverable: website"]
+  },
+  "meta": {
+    "engine": "rules",
+    "warnings": []
+  }
+}
