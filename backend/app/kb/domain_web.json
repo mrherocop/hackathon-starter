@@ -1,0 +1,86 @@
+[
+  {
+    "id": "web.page_count",
+    "label": "Page Count",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["website", "site", "landing page", "web app"],
+    "question": "How many pages should the website have?",
+    "priority": "Blocking",
+    "weight": 8,
+    "activates_on": ["website", "site", "landing page", "web app"],
+    "options": ["1-5 pages", "6-10 pages", "11-20 pages", "21+ pages"]
+  },
+  {
+    "id": "web.features",
+    "label": "Features",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["website", "site", "landing page", "web app"],
+    "question": "What key features should the website include?",
+    "priority": "Blocking",
+    "weight": 8,
+    "activates_on": ["website", "site", "landing page", "web app"],
+    "options": ["Basic informational site", "Contact form", "Image gallery", "E-commerce", "Blog", "Other"]
+  },
+  {
+    "id": "web.design_style",
+    "label": "Design Style",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["website", "site", "modern", "clean", "minimalist", "professional"],
+    "question": "What design style should the website have?",
+    "priority": "Important",
+    "weight": 7,
+    "activates_on": ["website", "site", "modern", "clean", "minimalist", "professional"],
+    "options": ["Modern", "Clean", "Minimalist", "Professional", "Other"]
+  },
+  {
+    "id": "web.hosting",
+    "label": "Hosting",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["website", "site", "hosting", "deploy", "server"],
+    "question": "Where should the website be hosted?",
+    "priority": "Important",
+    "weight": 7,
+    "activates_on": ["website", "site", "hosting", "deploy", "server"],
+    "options": ["Shared hosting", "VPS", "Cloud (AWS/Azure/GCP)", "Static site", "Other"]
+  },
+  {
+    "id": "web.website_access",
+    "label": "Website Access",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["website", "site", "public", "private", "internal", "login"],
+    "question": "Should the website be public or private?",
+    "priority": "Important",
+    "weight": 6,
+    "activates_on": ["website", "site", "public", "private", "internal", "login"],
+    "options": ["Public", "Private", "Password protected", "Other"]
+  },
+  {
+    "id": "web.seo",
+    "label": "SEO",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["website", "site", "search", "google", "optimization"],
+    "question": "Should the website be SEO optimized?",
+    "priority": "Nice to have",
+    "weight": 5,
+    "activates_on": ["website", "site", "search", "google", "optimization"],
+    "options": ["Yes", "No", "Basic SEO", "Advanced SEO"]
+  },
+  {
+    "id": "web.analytics",
+    "label": "Analytics",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["website", "site", "analytics", "tracking", "metrics"],
+    "question": "Should the website include analytics tracking?",
+    "priority": "Nice to have",
+    "weight": 5,
+    "activates_on": ["website", "site", "analytics", "tracking", "metrics"],
+    "options": ["Yes", "No", "Basic tracking", "Advanced analytics"]
+  }
+]
