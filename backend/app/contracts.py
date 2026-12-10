@@ -25,8 +25,8 @@ class PreviousValue(BaseModel):
 
 
 class EvidenceItem(BaseModel):
-    decision_id: str
-    exact_text_span: Optional[Span] = None
+    decision_id: str                      # e.g. "core.deliverable", "web.page_count"
+    exact_text_span: Optional[Span] = None  # None only when status == "Missing"
     extracted_value: Optional[str] = None
     negation_status: bool = False
     modality: Modality = "none"
@@ -35,20 +35,20 @@ class EvidenceItem(BaseModel):
     source: Source = "rules"
     timestamp: str
     previous_values: list[PreviousValue] = []
-    note: Optional[str] = None
+    note: Optional[str] = None            # short reason shown in the UI
 
 
-class Decision(BaseModel):
+class Decision(BaseModel):                # one entry in the knowledge base
     id: str
     label: str
     tier: Literal["universal", "domain"]
-    domain: Optional[str] = None
-    keywords: list[str]
+    domain: Optional[str] = None          # "web", "ecommerce", "design", "writing"
+    keywords: list[str]                   # words meaning "the request mentions this"
     question: str
     priority: Priority
     weight: int = Field(ge=1, le=10)
-    activates_on: list[str] = []
-    options: list[str] = []
+    activates_on: list[str] = []          # domain trigger words
+    options: list[str] = []               # quick concrete answers for the UI
 
 
 class VagueTerm(BaseModel):
@@ -77,7 +77,7 @@ class Question(BaseModel):
     decision_id: str
     text: str
     priority: Priority
-    reason: str
+    reason: str                           # "Asked because ..." shown in the UI
     options: list[str] = []
 
 
@@ -90,14 +90,14 @@ class BriefField(BaseModel):
 
 class Brief(BaseModel):
     fields: list[BriefField]
-    checklist: list[str]
+    checklist: list[str]                  # built from Confirmed items only
 
 
 class Redaction(BaseModel):
-    kind: str
-    placeholder: str
+    kind: str                             # email, phone, url, upi, handle, number
+    placeholder: str                      # e.g. "[EMAIL_1]"
     start: int
-    end: int
+    end: int                              # offsets in masked_text
 
 
 class Meta(BaseModel):
