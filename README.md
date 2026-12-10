@@ -10,6 +10,57 @@ A freelancer pastes a vague client request; the app returns labelled points (Con
 - **Frontend**: Plain HTML/CSS/Vanilla JS (ES modules, no bundler)
 - **Testing**: pytest, pytest-asyncio, Hypothesis
 - **CI**: GitHub Actions
+- **Engine**: Pure Python, network-free, deterministic rules
+
+## Project Structure
+
+```
+hackathon-starter/
+├── .github/workflows/ci.yml      # GitHub Actions CI
+├── backend/
+│   ├── app/
+│   │   ├── main.py               # FastAPI app entry point
+│   │   ├── api.py                # API routes (/api/analyse, /api/health, /api/merge)
+│   │   ├── contracts.py          # Shared Pydantic models (DO NOT EDIT without approval)
+│   │   ├── engine/
+│   │   │   ├── __init__.py
+│   │   │   ├── analyse.py        # Main analyse function (Arkajit)
+│   │   │   ├── extractors.py     # Typed extractors (durations, counts, budgets)
+│   │   │   ├── silence.py        # Core evidence detection
+│   │   │   ├── negation_modality.py  # Negation & modality
+│   │   │   ├── trust_gate.py     # Span verification & status capping
+│   │   │   ├── hidden_scope.py   # Hidden scope detection
+│   │   │   ├── questions_brief.py # Question ranking & brief generation
+│   │   │   └── _dev_kb.py        # Inline KB for development
+│   │   ├── kb/
+│   │   │   ├── loader.py         # Knowledge base loader
+│   │   │   ├── *.json            # Decisions, vague terms, hidden triggers
+│   │   ├── privacy/
+│   │   │   ├── masker.py         # PII masking (regex-based)
+│   │   │   └── cache.py          # In-memory TTL cache
+│   │   └── rate_limiter.py       # Per-IP rate limiting
+│   ├── tests/
+│   │   ├── test_masker.py        # Masker unit tests
+│   │   ├── test_cache.py         # Cache unit tests
+│   │   ├── test_api.py           # API integration tests
+│   │   ├── test_engine.py        # Engine tests (golden + Hypothesis)
+│   │   └── test_ast_no_network.py # AST test for forbidden imports
+│   ├── requirements.txt
+│   └── pyproject.toml            # Project config
+├── frontend/
+│   ├── index.html                # Main UI
+│   ├── css/main.css              # Styles
+│   └── js/main.js                # Vanilla JS (ES modules)
+├── fixtures/
+│   └── analyse_example.json      # Golden example response
+├── docs/
+│   └── AI_USAGE.md               # AI usage log
+├── .env.example                  # Environment template
+├── .gitignore
+├── CLAUDE.md                     # Project instructions
+├── pyproject.toml                # Root config
+└── README.md
+```
 
 ## Quick Start
 
@@ -75,46 +126,6 @@ ruff format .
 # mypy backend/app
 ```
 
-## Project Structure
-
-```
-hackathon-starter/
-├── .github/workflows/ci.yml      # GitHub Actions CI
-├── backend/
-│   ├── app/
-│   │   ├── main.py               # FastAPI app entry point
-│   │   ├── api.py                # API routes (/api/analyse, /api/health)
-│   │   ├── contracts.py          # Shared Pydantic models (DO NOT EDIT without approval)
-│   │   ├── engine/
-│   │   │   ├── __init__.py
-│   │   │   └── stub.py           # TEMP: Returns golden example (swap point for real engine)
-│   │   ├── kb/
-│   │   │   ├── loader.py         # Knowledge base loader
-│   │   │   ├── *.json            # Decisions, vague terms, hidden triggers
-│   │   ├── privacy/
-│   │   │   ├── masker.py         # PII masking (regex-based)
-│   │   │   └── cache.py          # In-memory TTL cache
-│   │   └── rate_limiter.py       # Per-IP rate limiting
-│   ├── tests/
-│   │   ├── test_masker.py        # Masker unit tests
-│   │   ├── test_cache.py         # Cache unit tests
-│   │   └── test_api.py           # API integration tests
-│   └── pyproject.toml            # Project config
-├── frontend/
-│   ├── index.html                # Main UI
-│   ├── css/main.css              # Styles
-│   └── js/main.js                # Vanilla JS (ES modules)
-├── fixtures/
-│   └── analyse_example.json      # Golden example response
-├── docs/
-│   └── AI_USAGE.md               # AI usage log
-├── .env.example                  # Environment template
-├── .gitignore
-├── CLAUDE.md                     # Project instructions
-├── pyproject.toml                # Root config
-└── README.md
-```
-
 ## API Endpoints
 
 ### `GET /api/health`
@@ -173,9 +184,9 @@ Input: `"Build a modern website quickly."`
 Expected output (abbreviated):
 - **Confirmed**: `core.deliverable` = "website" (required)
 - **Unclear**: `web.design_style` = "modern" (ambiguous), `core.deadline` = "quickly" (ambiguous)
-- **Missing**: `web.page_count`, `web.features`, `core.content_owner`, `core.budget`, `core.revisions`, `core.definition_of_done`
+- **Missing**: `web.page_count`, `web.features`, `core.content_owner`, `core.budget`, `core.revisions`, `core.definition_of_done`, `web.tech_stack`
 - **Hidden scope**: Website implies responsive design, cross-browser testing, SEO, analytics
-- **Questions**: 5 ranked questions (3 Blocking, 2 Important)
+- **Questions**: 9 ranked questions (3 Blocking, 4 Important, 2 Nice to have)
 - **Brief**: Deliverable = "website", everything else "To be confirmed"
 
 See `fixtures/analyse_example.json` for full structure.
@@ -196,7 +207,7 @@ See `fixtures/analyse_example.json` for full structure.
 
 ### Swap Points
 
-- `backend/app/engine/stub.py` — Replace with real engine (Arkajit)
+- `backend/app/engine/analyse.py` — Main engine entry point (Arkajit)
 - `backend/app/kb/*.json` — Extend knowledge base (Tapabrata)
 - `backend/app/api.py` — Add `/api/merge` endpoint (Phase 2)
 
@@ -205,7 +216,7 @@ See `fixtures/analyse_example.json` for full structure.
 | Area | Owner | Files |
 |------|-------|-------|
 | Backend API, masking, cache, CI | Aveek | `backend/app/main.py`, `api.py`, `privacy/*`, `rate_limiter.py`, tests, `.github/workflows/ci.yml` |
-| Engine (pure functions) | Arkajit | `backend/app/engine/` (except stub) |
+| Engine (pure functions) | Arkajit | `backend/app/engine/` |
 | Knowledge base | Tapabrata | `backend/app/kb/*.json`, `loader.py` |
 | Frontend | Aniket | `frontend/*` |
 

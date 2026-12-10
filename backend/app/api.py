@@ -88,8 +88,8 @@ async def analyse_request(
     # Step 3: Load knowledge base
     kb = load_kb(payload.domain)
 
-    # Step 4: Run engine (rules-only for now)
-    response = engine_analyse(masked_text, payload.domain, kb)
+    # Step 4: Run engine (rules-only)
+    response = engine_analyse(masked_text, payload.domain, kb["decisions"])
 
     # Override masked_text and redactions with our computed values
     response.masked_text = masked_text
