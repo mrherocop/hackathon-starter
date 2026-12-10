@@ -1,0 +1,50 @@
+[
+  {
+    "id": "payments",
+    "label": "Payments",
+    "tier": "domain",
+    "domain": "ecommerce",
+    "keywords": ["store", "shop", "sell", "cart", "checkout", "payment"],
+    "question": "How should customers pay for products?",
+    "priority": "Blocking",
+    "weight": 9,
+    "activates_on": ["store", "shop", "sell", "cart", "checkout", "payment"],
+    "options": ["Credit card", "PayPal", "Stripe", "Other"]
+  },
+  {
+    "id": "shipping",
+    "label": "Shipping",
+    "tier": "domain",
+    "domain": "ecommerce",
+    "keywords": ["store", "shop", "sell", "cart", "delivery", "shipping"],
+    "question": "How should shipping be handled?",
+    "priority": "Blocking",
+    "weight": 8,
+    "activates_on": ["store", "shop", "sell", "cart", "delivery", "shipping"],
+    "options": ["Free shipping", "Flat rate", "Calculated shipping", "Other"]
+  },
+  {
+    "id": "returns",
+    "label": "Returns",
+    "tier": "domain",
+    "domain": "ecommerce",
+    "keywords": ["store", "shop", "sell", "cart", "return", "refund"],
+    "question": "What is the return policy?",
+    "priority": "Important",
+    "weight": 7,
+    "activates_on": ["store", "shop", "sell", "cart", "return", "refund"],
+    "options": ["30-day return policy", "14-day return policy", "No returns", "Other"]
+  },
+  {
+    "id": "product_count",
+    "label": "Product Count",
+    "tier": "domain",
+    "domain": "ecommerce",
+    "keywords": ["store", "shop", "sell", "product", "catalog"],
+    "question": "How many products will be sold?",
+    "priority": "Important",
+    "weight": 6,
+    "activates_on": ["store", "shop", "sell", "product", "catalog"],
+    "options": ["1-10 products", "11-50 products", "51-100 products", "100+ products"]
+  }
+]
