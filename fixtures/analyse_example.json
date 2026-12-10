@@ -1,4 +1,5 @@
 {
+  "input": "Build a modern website quickly.",
   "masked_text": "Build a modern website quickly.",
   "redactions": [],
   "detected_domains": ["web"],
@@ -12,9 +13,9 @@
       "verification_status": "Confirmed",
       "confidence": 1.0,
       "source": "rules",
-      "timestamp": "2026-12-10T00:00:00Z",
+      "timestamp": "2026-01-15T10:00:00Z",
       "previous_values": [],
-      "note": "Explicit deliverable mentioned: 'website'"
+      "note": "Explicit deliverable mentioned"
     },
     {
       "decision_id": "web.design_style",
@@ -23,11 +24,11 @@
       "negation_status": false,
       "modality": "ambiguous",
       "verification_status": "Unclear",
-      "confidence": 0.7,
+      "confidence": 0.8,
       "source": "rules",
-      "timestamp": "2026-12-10T00:00:00Z",
+      "timestamp": "2026-01-15T10:00:00Z",
       "previous_values": [],
-      "note": "'modern' is subjective - needs concrete references"
+      "note": "Vague term 'modern' - needs clarification"
     },
     {
       "decision_id": "core.deadline",
@@ -36,11 +37,11 @@
       "negation_status": false,
       "modality": "ambiguous",
       "verification_status": "Unclear",
-      "confidence": 0.6,
+      "confidence": 0.7,
       "source": "rules",
-      "timestamp": "2026-12-10T00:00:00Z",
+      "timestamp": "2026-01-15T10:00:00Z",
       "previous_values": [],
-      "note": "'quickly' is vague - needs specific date"
+      "note": "Vague term 'quickly' - needs specific date"
     },
     {
       "decision_id": "web.page_count",
@@ -51,9 +52,9 @@
       "verification_status": "Missing",
       "confidence": 1.0,
       "source": "rules",
-      "timestamp": "2026-12-10T00:00:00Z",
+      "timestamp": "2026-01-15T10:00:00Z",
       "previous_values": [],
-      "note": "Page count not mentioned"
+      "note": "Not mentioned in request"
     },
     {
       "decision_id": "web.features",
@@ -64,9 +65,9 @@
       "verification_status": "Missing",
       "confidence": 1.0,
       "source": "rules",
-      "timestamp": "2026-12-10T00:00:00Z",
+      "timestamp": "2026-01-15T10:00:00Z",
       "previous_values": [],
-      "note": "Features/functionality not specified"
+      "note": "Not mentioned in request"
     },
     {
       "decision_id": "core.content_owner",
@@ -77,9 +78,9 @@
       "verification_status": "Missing",
       "confidence": 1.0,
       "source": "rules",
-      "timestamp": "2026-12-10T00:00:00Z",
+      "timestamp": "2026-01-15T10:00:00Z",
       "previous_values": [],
-      "note": "Who supplies text/images/logo not mentioned"
+      "note": "Not mentioned in request"
     },
     {
       "decision_id": "core.budget",
@@ -90,9 +91,9 @@
       "verification_status": "Missing",
       "confidence": 1.0,
       "source": "rules",
-      "timestamp": "2026-12-10T00:00:00Z",
+      "timestamp": "2026-01-15T10:00:00Z",
       "previous_values": [],
-      "note": "Budget not mentioned"
+      "note": "Not mentioned in request"
     },
     {
       "decision_id": "core.revisions",
@@ -103,9 +104,9 @@
       "verification_status": "Missing",
       "confidence": 1.0,
       "source": "rules",
-      "timestamp": "2026-12-10T00:00:00Z",
+      "timestamp": "2026-01-15T10:00:00Z",
       "previous_values": [],
-      "note": "Revision limit not mentioned"
+      "note": "Not mentioned in request"
     },
     {
       "decision_id": "core.definition_of_done",
@@ -116,9 +117,22 @@
       "verification_status": "Missing",
       "confidence": 1.0,
       "source": "rules",
-      "timestamp": "2026-12-10T00:00:00Z",
+      "timestamp": "2026-01-15T10:00:00Z",
       "previous_values": [],
-      "note": "Acceptance criteria not defined"
+      "note": "Not mentioned in request"
+    },
+    {
+      "decision_id": "web.tech_stack",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
     }
   ],
   "hidden_scope": [
@@ -137,51 +151,80 @@
   "questions": [
     {
       "decision_id": "core.deadline",
-      "text": "What is your target launch date?",
+      "text": "What is the target launch date or deadline?",
       "priority": "Blocking",
-      "reason": "Asked because 'quickly' is vague — we need a concrete date to plan sprints.",
-      "options": ["ASAP", "2 weeks", "1 month", "2-3 months", "Flexible"]
+      "reason": "Asked because 'quickly' is vague - we need a specific date to plan.",
+      "options": ["ASAP", "Within 2 weeks", "Within 1 month", "Specific date"]
     },
     {
       "decision_id": "web.page_count",
-      "text": "How many pages do you need, and what should each page do?",
+      "text": "How many pages does the website need, and what should each page do?",
       "priority": "Blocking",
-      "reason": "Asked because page count and page purposes were not mentioned.",
+      "reason": "Asked because page count and features were not specified.",
       "options": ["1-3 pages", "4-10 pages", "10+ pages", "Not sure yet"]
     },
     {
       "decision_id": "core.content_owner",
-      "text": "Who will provide the text, images, and logo?",
+      "text": "Who will provide the text, images, and logo for the website?",
       "priority": "Blocking",
-      "reason": "Asked because content ownership was not specified — this blocks design start.",
-      "options": ["Client provides all", "Freelancer writes/curates", "Mix of both", "Need stock content"]
+      "reason": "Asked because content ownership was not mentioned.",
+      "options": ["Client provides all", "Freelancer creates", "Mix of both", "Not sure"]
+    },
+    {
+      "decision_id": "web.features",
+      "text": "What specific features does the website need?",
+      "priority": "Blocking",
+      "reason": "Asked because features were not specified.",
+      "options": ["Auth/Login", "Payments", "CMS/Blog", "Search/Filter", "Admin Dashboard", "Contact Form", "Newsletter", "Chat", "Analytics", "SEO", "Multilingual"]
     },
     {
       "decision_id": "web.design_style",
-      "text": "Which 2-3 websites look 'modern' to you? Share links.",
+      "text": "Which websites or designs do you consider 'modern'? Share 2-3 examples.",
       "priority": "Important",
-      "reason": "Asked because 'modern' is subjective — references align expectations.",
-      "options": []
+      "reason": "Asked because 'modern' is subjective - we need concrete references.",
+      "options": ["Minimalist", "Bold/Colorful", "Corporate", "Share links"]
     },
     {
       "decision_id": "core.budget",
-      "text": "What is your budget range, and how many revision rounds are included?",
+      "text": "What is your budget range for this project?",
       "priority": "Important",
-      "reason": "Asked because budget and revision limit were not mentioned.",
-      "options": ["<$1,000", "$1,000-$5,000", "$5,000-$15,000", "$15,000+", "Prefer not to say"]
+      "reason": "Asked because budget was not mentioned.",
+      "options": ["Under $500", "$500-2000", "$2000-5000", "$5000+", "Discuss later"]
+    },
+    {
+      "decision_id": "core.revisions",
+      "text": "How many rounds of revisions are included?",
+      "priority": "Nice to have",
+      "reason": "Asked because revision limit was not specified.",
+      "options": ["1 round", "2-3 rounds", "Unlimited", "Per scope"]
+    },
+    {
+      "decision_id": "core.definition_of_done",
+      "text": "What does 'done' look like? (Acceptance criteria)",
+      "priority": "Important",
+      "reason": "Asked because 'Definition of Done' was not mentioned in the request.",
+      "options": ["Deployed to production", "Code delivered", "Staging approved", "Client sign-off"]
+    },
+    {
+      "decision_id": "web.tech_stack",
+      "text": "Any technology preferences or constraints?",
+      "priority": "Nice to have",
+      "reason": "Asked because tech stack was not mentioned in the request.",
+      "options": ["React/Next.js", "Vue/Nuxt", "Vanilla JS", "WordPress", "Webflow", "No preference"]
     }
   ],
   "brief": {
     "fields": [
       {"decision_id": "core.deliverable", "label": "Deliverable", "value": "website", "status": "Confirmed"},
-      {"decision_id": "web.design_style", "label": "Design Style", "value": "To be confirmed", "status": "Missing"},
-      {"decision_id": "core.deadline", "label": "Deadline", "value": "To be confirmed", "status": "Missing"},
+      {"decision_id": "web.design_style", "label": "Design Style", "value": "To be confirmed", "status": "Unclear"},
+      {"decision_id": "core.deadline", "label": "Deadline", "value": "To be confirmed", "status": "Unclear"},
       {"decision_id": "web.page_count", "label": "Page Count", "value": "To be confirmed", "status": "Missing"},
       {"decision_id": "web.features", "label": "Features", "value": "To be confirmed", "status": "Missing"},
       {"decision_id": "core.content_owner", "label": "Content Owner", "value": "To be confirmed", "status": "Missing"},
       {"decision_id": "core.budget", "label": "Budget", "value": "To be confirmed", "status": "Missing"},
-      {"decision_id": "core.revisions", "label": "Revision Limit", "value": "To be confirmed", "status": "Missing"},
-      {"decision_id": "core.definition_of_done", "label": "Definition of Done", "value": "To be confirmed", "status": "Missing"}
+      {"decision_id": "core.revisions", "label": "Revisions", "value": "To be confirmed", "status": "Missing"},
+      {"decision_id": "core.definition_of_done", "label": "Definition of Done", "value": "To be confirmed", "status": "Missing"},
+      {"decision_id": "web.tech_stack", "label": "Tech Stack", "value": "To be confirmed", "status": "Missing"}
     ],
     "checklist": ["Deliverable: website"]
   },
