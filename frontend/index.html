@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BriefReady - Freelance Project Clarification</title>
+    <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>BriefReady</h1>
+            <p class="tagline">Turn vague requests into clear briefs</p>
+        </header>
+
+        <main>
+            <section class="input-section">
+                <label for="request-input">Paste client request:</label>
+                <textarea id="request-input" placeholder="e.g., Build a modern website quickly. Need login and payment. Budget around $2000."></textarea>
+                <div class="input-options">
+                    <label>
+                        <input type="checkbox" id="domain-web"> Web project
+                    </label>
+                    <label>
+                        <input type="checkbox" id="ai-opt-in" disabled> AI-enhanced (coming soon)
+                    </label>
+                </div>
+                <button id="analyse-btn" class="btn-primary">Analyse Request</button>
+            </section>
+
+            <section class="results-section" id="results" style="display: none;">
+                <div class="results-header">
+                    <h2>Analysis Results</h2>
+                    <span class="engine-badge" id="engine-badge">Rules Engine</span>
+                </div>
+
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="points">Points</button>
+                    <button class="tab-btn" data-tab="questions">Questions</button>
+                    <button class="tab-btn" data-tab="brief">Brief</button>
+                    <button class="tab-btn" data-tab="hidden">Hidden Scope</button>
+                </div>
+
+                <div class="tab-content">
+                    <div id="tab-points" class="tab-pane active">
+                        <div id="points-list"></div>
+                    </div>
+                    <div id="tab-questions" class="tab-pane">
+                        <div id="questions-list"></div>
+                    </div>
+                    <div id="tab-brief" class="tab-pane">
+                        <div id="brief-content"></div>
+                    </div>
+                    <div id="tab-hidden" class="tab-pane">
+                        <div id="hidden-list"></div>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button id="copy-brief-btn" class="btn-secondary">Copy Brief</button>
+                    <button id="new-analysis-btn" class="btn-secondary">New Analysis</button>
+                </div>
+            </section>
+
+            <section class="error-section" id="error" style="display: none;">
+                <div class="error-message" id="error-message"></div>
+                <button id="retry-btn" class="btn-primary">Try Again</button>
+            </section>
+        </main>
+
+        <footer>
+            <p>BriefReady - Hackathon Project</p>
+        </footer>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
