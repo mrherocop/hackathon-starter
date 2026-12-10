@@ -1,0 +1,86 @@
+[
+  {
+    "id": "core.deliverable",
+    "label": "Deliverable",
+    "tier": "universal",
+    "domain": null,
+    "keywords": ["build", "create", "make", "develop", "design", "website", "app", "application", "logo", "brand", "content", "copy", "video", "animation"],
+    "question": "What exactly should be delivered?",
+    "priority": "Blocking",
+    "weight": 10,
+    "activates_on": [],
+    "options": ["Website", "Web app", "Mobile app", "Logo", "Brand identity", "Content/Copy", "Video", "Animation", "Other"]
+  },
+  {
+    "id": "core.deadline",
+    "label": "Deadline",
+    "tier": "universal",
+    "domain": null,
+    "keywords": ["deadline", "due", "by", "before", "until", "launch", "release", "complete", "finish", "asap", "urgent", "quickly", "fast", "soon", "timeline", "schedule"],
+    "question": "When is the target completion date?",
+    "priority": "Blocking",
+    "weight": 10,
+    "activates_on": [],
+    "options": ["ASAP", "1 week", "2 weeks", "1 month", "2-3 months", "3+ months", "Flexible", "Specific date"]
+  },
+  {
+    "id": "core.budget",
+    "label": "Budget",
+    "tier": "universal",
+    "domain": null,
+    "keywords": ["budget", "cost", "price", "pay", "afford", "spend", "investment", "rate", "fee", "quote", "estimate"],
+    "question": "What is the budget range for this project?",
+    "priority": "Important",
+    "weight": 8,
+    "activates_on": [],
+    "options": ["Under $500", "$500-$1,000", "$1,000-$3,000", "$3,000-$5,000", "$5,000-$10,000", "$10,000-$25,000", "$25,000+", "Prefer not to say"]
+  },
+  {
+    "id": "core.revisions",
+    "label": "Revision Limit",
+    "tier": "universal",
+    "domain": null,
+    "keywords": ["revision", "revisions", "round", "rounds", "change", "changes", "edit", "edits", "iteration", "iterations", "modify", "modifications"],
+    "question": "How many revision rounds are included?",
+    "priority": "Important",
+    "weight": 7,
+    "activates_on": [],
+    "options": ["1 round", "2 rounds", "3 rounds", "Unlimited", "As needed", "Not specified"]
+  },
+  {
+    "id": "core.content_owner",
+    "label": "Content Owner",
+    "tier": "universal",
+    "domain": null,
+    "keywords": ["content", "text", "copy", "images", "photos", "logo", "assets", "provide", "supply", "give", "write", "copywriting"],
+    "question": "Who provides text, images, logo, and other assets?",
+    "priority": "Blocking",
+    "weight": 9,
+    "activates_on": [],
+    "options": ["Client provides everything", "Freelancer creates everything", "Client provides text, freelancer sources images", "Freelancer writes copy, client provides images", "Mixed/Unclear"]
+  },
+  {
+    "id": "core.definition_of_done",
+    "label": "Definition of Done",
+    "tier": "universal",
+    "domain": null,
+    "keywords": ["done", "complete", "finished", "acceptance", "criteria", "approval", "sign-off", "deliverable", "handoff", "launch", "live"],
+    "question": "What does 'done' look like? What are the acceptance criteria?",
+    "priority": "Important",
+    "weight": 8,
+    "activates_on": [],
+    "options": ["Client approves design", "All pages functional", "Deployed to production", "Tests pass", "Documentation provided", "Source files handed over", "Not defined yet"]
+  },
+  {
+    "id": "core.scope_boundary",
+    "label": "Scope Boundary",
+    "tier": "universal",
+    "domain": null,
+    "keywords": ["not include", "exclude", "out of scope", "don't need", "don't want", "without", "except", "besides", "only"],
+    "question": "What is explicitly NOT included in this project?",
+    "priority": "Important",
+    "weight": 6,
+    "activates_on": [],
+    "options": ["Hosting/setup", "Domain registration", "Ongoing maintenance", "Content writing", "SEO", "Marketing", "Analytics setup", "Training", "Source files", "Nothing excluded"]
+  }
+]

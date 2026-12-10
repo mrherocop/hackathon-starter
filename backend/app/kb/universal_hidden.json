@@ -1,0 +1,96 @@
+[
+  {
+    "trigger": "website",
+    "implications": [
+      "Responsive design for mobile/tablet/desktop",
+      "Cross-browser testing (Chrome, Firefox, Safari, Edge)",
+      "Basic SEO setup (meta tags, sitemap, robots.txt)",
+      "Analytics tracking (GA4 or privacy-friendly alternative)",
+      "SSL certificate and HTTPS enforcement",
+      "Favicon and touch icons",
+      "404 page and basic error handling",
+      "Performance optimization (minification, compression, caching)"
+    ],
+    "question": "Should the website include responsive design, cross-browser testing, basic SEO, analytics, SSL, favicons, error pages, and performance optimization?",
+    "domain": null
+  },
+  {
+    "trigger": "web app",
+    "implications": [
+      "User authentication (signup, login, password reset)",
+      "Session management and security (CSRF, XSS protection)",
+      "Database design and migrations",
+      "API design (REST or GraphQL)",
+      "Admin dashboard for content/user management",
+      "Automated testing (unit, integration, e2e)",
+      "CI/CD pipeline",
+      "Error monitoring (Sentry or similar)",
+      "Rate limiting and abuse prevention",
+      "Data backup strategy"
+    ],
+    "question": "Should the web app include authentication, database, API, admin dashboard, testing, CI/CD, error monitoring, rate limiting, and backups?",
+    "domain": null
+  },
+  {
+    "trigger": "logo",
+    "implications": [
+      "Multiple formats (SVG, PNG, WebP)",
+      "Variations (full, icon, monochrome, reversed)",
+      "Brand guidelines (colors, typography, spacing, usage rules)",
+      "Social media kit (profile images, cover images)",
+      "Favicon set (multiple sizes)",
+      "Print-ready versions (CMYK, vector)"
+    ],
+    "question": "Should the logo delivery include multiple formats, variations, brand guidelines, social media kit, favicons, and print-ready versions?",
+    "domain": null
+  },
+  {
+    "trigger": "brand",
+    "implications": [
+      "Color palette (primary, secondary, neutral, semantic)",
+      "Typography system (headings, body, code, scales)",
+      "Spacing system and layout grid",
+      "Component library (buttons, inputs, cards, etc.)",
+      "Icon style and set",
+      "Illustration/photography style",
+      "Voice and tone guidelines",
+      "Brand guidelines document (PDF/Figma/Notion)"
+    ],
+    "question": "Should the brand identity include color palette, typography, spacing, components, icons, imagery style, voice/tone, and a full guidelines document?",
+    "domain": null
+  },
+  {
+    "trigger": "ecommerce",
+    "implications": [
+      "Product catalog (categories, variants, attributes)",
+      "Shopping cart and checkout flow",
+      "Payment gateway integration (Stripe, Razorpay, etc.)",
+      "Order management (status, history, emails)",
+      "Inventory tracking",
+      "Shipping/tax calculation",
+      "Customer accounts and order history",
+      "Abandoned cart recovery",
+      "Discount/coupon system",
+      "PCI compliance considerations"
+    ],
+    "question": "Should the e-commerce site include product catalog, cart/checkout, payments, order management, inventory, shipping/tax, customer accounts, abandoned cart recovery, coupons, and PCI compliance?",
+    "domain": null
+  },
+  {
+    "trigger": "mobile app",
+    "implications": [
+      "iOS and/or Android native or cross-platform",
+      "App store submission (guidelines, screenshots, metadata)",
+      "Push notifications setup",
+      "Offline support and data sync",
+      "Deep linking",
+      "Biometric authentication",
+      "Analytics and crash reporting",
+      "App store optimization (ASO)",
+      "TestFlight/Play Console beta testing",
+      "Certificate and provisioning management"
+    ],
+    "question": "Should the mobile app include iOS/Android builds, app store submission, push notifications, offline sync, deep linking, biometrics, analytics, ASO, beta testing, and certificate management?",
+    "domain": null
+  }
+]
