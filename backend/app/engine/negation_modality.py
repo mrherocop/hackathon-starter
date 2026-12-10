@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from typing import Optional
-from backend.app.contracts import Span, Modality
+from ..contracts import Span, Modality
 
 
 @dataclass

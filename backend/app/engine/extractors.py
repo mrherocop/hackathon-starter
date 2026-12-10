@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from typing import Optional
-from backend.app.contracts import Span
+from ..contracts import Span
 
 
 @dataclass
@@ -25,7 +25,7 @@ DURATION_PATTERNS = [
     # "within 2 weeks", "within 3 days"
     (r"\bwithin\s+(\d+)\s+(day|days|week|weeks|month|months)\b", "duration_relative"),
     # "by 15 March", "by March 15", "by 15th March"
-    (r"\bby\s+(\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s*\d{0,4}))\b", "date_specific"),
+    (r"\bby\s+(\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s*\d{0,4})\b", "date_specific"),
     # "by March 15th", "by March 15"
     (r"\bby\s+((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?)\b", "date_specific"),
     # "deadline March 15", "due March 15"

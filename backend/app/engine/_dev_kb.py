@@ -2,7 +2,7 @@
 Tiny inline knowledge base for development.
 Swap to kb.loader when Tapabrata's loader exists.
 """
-from backend.app.contracts import (
+from ..contracts import (
     Decision, VagueTerm, HiddenTrigger, Priority
 )
 

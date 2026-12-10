@@ -3,16 +3,17 @@ Main analyse function: pure function, deterministic, no network, no globals muta
 Timestamps injected via now() parameter so tests are stable.
 """
 from __future__ import annotations
+import re
 from datetime import datetime, timezone
 from typing import Optional, Callable
-from backend.app.contracts import (
+from ..contracts import (
     AnalyseResponse, Redaction, Meta, Span
 )
-from backend.app.engine._dev_kb import ALL_DECISIONS
-from backend.app.engine.silence import run_silence_analysis, detect_domains
-from backend.app.engine.trust_gate import apply_trust_gate
-from backend.app.engine.hidden_scope import find_hidden_scope
-from backend.app.engine.questions_brief import build_questions, build_brief
+from ._dev_kb import ALL_DECISIONS
+from .silence import run_silence_analysis, detect_domains
+from .trust_gate import apply_trust_gate
+from .hidden_scope import find_hidden_scope
+from .questions_brief import build_questions, build_brief
 
 
 # Simple redaction patterns (email, phone, URL, etc.)

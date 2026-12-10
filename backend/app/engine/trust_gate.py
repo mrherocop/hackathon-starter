@@ -13,8 +13,8 @@ Rules:
 from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
-from backend.app.contracts import EvidenceItem, Span, Status, Modality, VagueTerm
-from backend.app.engine._dev_kb import VAGUE_TERMS
+from ..contracts import EvidenceItem, Span, Status, Modality, VagueTerm
+from ._dev_kb import VAGUE_TERMS
 
 
 @dataclass
@@ -43,8 +43,8 @@ def verify_span(masked_text: str, item: EvidenceItem) -> tuple[bool, Optional[st
     return True, None
 
 
-def find_vague_terms_near_span(masked_text: str, span: Span, window: int = 50) -> list[VagueTerm]:
-    """Find vague/hedge terms near a span."""
+def find_vague_terms_near_span(masked_text: str, span: Span, window: int = 50, decision_id: str | None = None) -> list[VagueTerm]:
+    """Find vague/hedge terms near a span that are relevant to the given decision_id."""
     start = max(0, span.start - window)
     end = min(len(masked_text), span.end + window)
     window_text = masked_text[start:end].lower()
@@ -54,7 +54,9 @@ def find_vague_terms_near_span(masked_text: str, span: Span, window: int = 50) -
         # Simple word boundary check
         pattern = r'\b' + re.escape(vt.term.lower()) + r'\b'
         if re.search(pattern, window_text):
-            found.append(vt)
+            # Only include if decision_id matches or is None (generic)
+            if vt.decision_id is None or vt.decision_id == decision_id:
+                found.append(vt)
     return found
 
 
@@ -114,7 +116,7 @@ def apply_trust_gate(masked_text: str, items: list[EvidenceItem]) -> TrustGateRe
 
             # Check vague/hedge terms near span
             elif item.exact_text_span is not None:
-                vague_terms = find_vague_terms_near_span(masked_text, item.exact_text_span)
+                vague_terms = find_vague_terms_near_span(masked_text, item.exact_text_span, decision_id=item.decision_id)
                 if vague_terms:
                     new_status = "Unclear"
                     confidence = min(confidence, 0.6)
