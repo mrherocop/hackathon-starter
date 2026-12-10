@@ -120,6 +120,19 @@
       "timestamp": "2026-01-15T10:00:00Z",
       "previous_values": [],
       "note": "Not mentioned in request"
+    },
+    {
+      "decision_id": "web.tech_stack",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
     }
   ],
   "hidden_scope": [],
@@ -146,6 +159,13 @@
       "options": ["Client provides all", "Freelancer creates", "Mix of both", "Not sure"]
     },
     {
+      "decision_id": "web.features",
+      "text": "What specific features does the website need?",
+      "priority": "Blocking",
+      "reason": "Asked because features were not specified.",
+      "options": ["Auth/Login", "Payments", "CMS/Blog", "Search/Filter", "Admin Dashboard", "Contact Form", "Newsletter", "Chat", "Analytics", "SEO", "Multilingual"]
+    },
+    {
       "decision_id": "web.design_style",
       "text": "Which websites or designs do you consider 'modern'? Share 2-3 examples.",
       "priority": "Important",
@@ -165,6 +185,20 @@
       "priority": "Nice to have",
       "reason": "Asked because revision limit was not specified.",
       "options": ["1 round", "2-3 rounds", "Unlimited", "Per scope"]
+    },
+    {
+      "decision_id": "core.definition_of_done",
+      "text": "What does 'done' look like? (Acceptance criteria)",
+      "priority": "Important",
+      "reason": "Asked because 'Definition of Done' was not mentioned in the request.",
+      "options": ["Deployed to production", "Code delivered", "Staging approved", "Client sign-off"]
+    },
+    {
+      "decision_id": "web.tech_stack",
+      "text": "Any technology preferences or constraints?",
+      "priority": "Nice to have",
+      "reason": "Asked because tech stack was not mentioned in the request.",
+      "options": ["React/Next.js", "Vue/Nuxt", "Vanilla JS", "WordPress", "Webflow", "No preference"]
     }
   ],
   "brief": {
@@ -177,7 +211,8 @@
       {"decision_id": "core.content_owner", "label": "Content Owner", "value": "To be confirmed", "status": "Missing"},
       {"decision_id": "core.budget", "label": "Budget", "value": "To be confirmed", "status": "Missing"},
       {"decision_id": "core.revisions", "label": "Revisions", "value": "To be confirmed", "status": "Missing"},
-      {"decision_id": "core.definition_of_done", "label": "Definition of Done", "value": "To be confirmed", "status": "Missing"}
+      {"decision_id": "core.definition_of_done", "label": "Definition of Done", "value": "To be confirmed", "status": "Missing"},
+      {"decision_id": "web.tech_stack", "label": "Tech Stack", "value": "To be confirmed", "status": "Missing"}
     ],
     "checklist": ["Deliverable: website"]
   },

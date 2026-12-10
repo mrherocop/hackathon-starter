@@ -13,12 +13,12 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 from typing import Optional
-from backend.app.contracts import (
+from ..contracts import (
     Decision, EvidenceItem, Span, Status, Modality, Source, VagueTerm, PreviousValue
 )
-from backend.app.engine._dev_kb import ALL_DECISIONS, DOMAIN_PACKS, VAGUE_TERMS
-from backend.app.engine.extractors import extract_all, ExtractedSpan
-from backend.app.engine.negation_modality import analyze_negation_modality
+from ._dev_kb import ALL_DECISIONS, DOMAIN_PACKS, VAGUE_TERMS
+from .extractors import extract_all, ExtractedSpan
+from .negation_modality import analyze_negation_modality
 
 
 def now_iso() -> str:
@@ -52,8 +52,8 @@ def find_keyword_spans(text: str, keywords: list[str]) -> list[Span]:
     return deduped
 
 
-def find_vague_terms_near_span(text: str, span: Span, window: int = 50) -> list[VagueTerm]:
-    """Find vague/hedge terms near a span."""
+def find_vague_terms_near_span(text: str, span: Span, window: int = 50, decision_id: str | None = None) -> list[VagueTerm]:
+    """Find vague/hedge terms near a span that are relevant to the given decision_id."""
     start = max(0, span.start - window)
     end = min(len(text), span.end + window)
     window_text = text[start:end].lower()
@@ -62,7 +62,9 @@ def find_vague_terms_near_span(text: str, span: Span, window: int = 50) -> list[
     for vt in VAGUE_TERMS:
         pattern = r'\b' + re.escape(vt.term.lower()) + r'\b'
         if re.search(pattern, window_text):
-            found.append(vt)
+            # Only include if decision_id matches or is None (generic)
+            if vt.decision_id is None or vt.decision_id == decision_id:
+                found.append(vt)
     return found
 
 
@@ -83,7 +85,13 @@ def build_evidence_for_decision(
     extractor_spans = [es for es in extracted_spans if es.decision_id == decision.id]
 
     # Combine spans, preferring extractors (more specific)
-    all_spans = extractor_spans + keyword_spans
+    # Wrap keyword spans in a simple object with .span and .value for uniform handling
+    class KeywordWrapper:
+        def __init__(self, span: Span):
+            self.span = span
+            self.value = span.text
+
+    all_spans = extractor_spans + [KeywordWrapper(s) for s in keyword_spans]
     # Deduplicate by position
     all_spans.sort(key=lambda es: es.span.start)
     unique_spans = []
@@ -101,7 +109,7 @@ def build_evidence_for_decision(
         neg_mod = analyze_negation_modality(masked_text, span)
 
         # Check for vague/hedge terms near the span
-        vague_terms = find_vague_terms_near_span(masked_text, span)
+        vague_terms = find_vague_terms_near_span(masked_text, span, decision_id=decision.id)
         vague_note = None
         modality = neg_mod.modality
         if vague_terms:
@@ -110,6 +118,15 @@ def build_evidence_for_decision(
             # Vague terms cap modality to ambiguous
             if modality == "none":
                 modality = "ambiguous"
+
+        # Core decisions (universal tier) with explicit keyword matches are implicitly required
+        is_core_decision = decision.tier == "universal"
+        is_keyword_match = primary in ([KeywordWrapper(s) for s in find_keyword_spans(masked_text, decision.keywords)] if 'KeywordWrapper' in dir() else [])
+        # Actually, check if primary came from keyword_spans (not extractor)
+        is_from_keyword = hasattr(primary, 'span') and not hasattr(primary, 'extractor_type')
+
+        if is_core_decision and is_from_keyword and modality == "none":
+            modality = "required"
 
         # Determine initial status
         if neg_mod.negation_status:

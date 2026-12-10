@@ -5,8 +5,8 @@ Status is always "Needs confirmation" - implied work is NEVER a requirement.
 from __future__ import annotations
 import re
 from typing import Optional
-from backend.app.contracts import HiddenScopeItem, Span
-from backend.app.engine._dev_kb import HIDDEN_TRIGGERS
+from ..contracts import HiddenScopeItem, Span
+from ._dev_kb import HIDDEN_TRIGGERS
 
 
 def find_hidden_scope(masked_text: str) -> list[HiddenScopeItem]:

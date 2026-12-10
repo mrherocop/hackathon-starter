@@ -7,10 +7,10 @@ Checklist from Confirmed items only.
 """
 from __future__ import annotations
 from typing import Optional
-from backend.app.contracts import (
+from ..contracts import (
     EvidenceItem, Question, Brief, BriefField, Priority, Decision, Status
 )
-from backend.app.engine._dev_kb import ALL_DECISIONS
+from ._dev_kb import ALL_DECISIONS
 
 
 # Priority order for sorting
