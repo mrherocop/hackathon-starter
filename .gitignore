@@ -16,3 +16,5 @@ venv/
 .pytest_cache/
 .coverage
 htmlcov/
+CLAUDE.local.md
+
