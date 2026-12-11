@@ -8,9 +8,9 @@ Stack: Python 3.11+, FastAPI, Pydantic v2, pytest + Hypothesis, plain HTML/CSS/v
 
 ## Team and file ownership (edit ONLY your own area)
 - Aniket: frontend/
-- Aveek: backend/app/privacy/, backend/app/main.py, backend/app/api.py, CI config
+- Aveek: backend/app/privacy/, backend/app/main.py, backend/app/api.py, CI config, backend/app/ai/provider.py
 - Arkajit: backend/app/engine/, engine tests
-- Tapabrata: backend/app/kb/, fixtures/dev_requests.json
+- Tapabrata: backend/app/kb/, fixtures/dev_requests.json, backend/app/ai/prompts.py, backend/app/ai/parse.py
 If you need a change in someone else's area, do NOT make it. Tell the user what you need and why.
 
 ## Shared files (never edit alone)

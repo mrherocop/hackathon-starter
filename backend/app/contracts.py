@@ -79,6 +79,19 @@ class Question(BaseModel):
     priority: Priority
     reason: str                           # "Asked because ..." shown in the UI
     options: list[str] = []
+    source: Literal["rules", "ai"] = "rules"
+
+
+class AIEnhanceRequest(BaseModel):
+    masked_text: str
+    questions: list[Question]
+    missing_decision_ids: list[str]
+    tone: Literal["neutral", "friendly", "formal"] = "neutral"
+
+
+class AIEnhanceResponse(BaseModel):
+    reworded: list[Question]   # same decision_id as an existing question, new wording only
+    extra: list[Question]      # at most 3, source "ai"
 
 
 class BriefField(BaseModel):
