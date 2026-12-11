@@ -33,10 +33,11 @@ class TTLCache:
         self._cache: OrderedDict[str, Tuple[float, Any]] = OrderedDict()
         self._lock = threading.RLock()
 
-    def _make_key(self, session_id: str, masked_text: str) -> str:
-        """Create cache key from session_id and masked_text hash."""
+    def _make_key(self, session_id: str, masked_text: str, ai_opt_in: bool = False) -> str:
+        """Create cache key from session_id, masked_text hash, and ai_opt_in flag."""
         text_hash = hashlib.sha256(masked_text.encode("utf-8")).hexdigest()[:32]
-        return f"{session_id}:{text_hash}"
+        ai_flag = "ai" if ai_opt_in else "rules"
+        return f"{session_id}:{text_hash}:{ai_flag}"
 
     def _is_expired(self, timestamp: float) -> bool:
         """Check if entry is expired."""
@@ -52,18 +53,19 @@ class TTLCache:
         for key in expired_keys:
             del self._cache[key]
 
-    def get(self, session_id: str, masked_text: str) -> Optional[Any]:
+    def get(self, session_id: str, masked_text: str, ai_opt_in: bool = False) -> Optional[Any]:
         """
         Get value from cache.
 
         Args:
             session_id: Session identifier
             masked_text: Already masked text
+            ai_opt_in: Whether AI enhancement was requested
 
         Returns:
             Cached value or None if not found/expired
         """
-        key = self._make_key(session_id, masked_text)
+        key = self._make_key(session_id, masked_text, ai_opt_in)
 
         with self._lock:
             if key not in self._cache:
@@ -78,7 +80,7 @@ class TTLCache:
             self._cache.move_to_end(key)
             return value
 
-    def set(self, session_id: str, masked_text: str, value: Any) -> None:
+    def set(self, session_id: str, masked_text: str, value: Any, ai_opt_in: bool = False) -> None:
         """
         Set value in cache.
 
@@ -86,8 +88,9 @@ class TTLCache:
             session_id: Session identifier
             masked_text: Already masked text
             value: Value to cache
+            ai_opt_in: Whether AI enhancement was requested
         """
-        key = self._make_key(session_id, masked_text)
+        key = self._make_key(session_id, masked_text, ai_opt_in)
 
         with self._lock:
             # Evict expired entries first
@@ -126,11 +129,11 @@ def get_cache() -> TTLCache:
         return _cache
 
 
-def cache_get(session_id: str, masked_text: str) -> Optional[Any]:
+def cache_get(session_id: str, masked_text: str, ai_opt_in: bool = False) -> Optional[Any]:
     """Convenience function to get from global cache."""
-    return get_cache().get(session_id, masked_text)
+    return get_cache().get(session_id, masked_text, ai_opt_in)
 
 
-def cache_set(session_id: str, masked_text: str, value: Any) -> None:
+def cache_set(session_id: str, masked_text: str, value: Any, ai_opt_in: bool = False) -> None:
     """Convenience function to set in global cache."""
-    get_cache().set(session_id, masked_text, value)
+    get_cache().set(session_id, masked_text, value, ai_opt_in)
