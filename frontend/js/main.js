@@ -1,17 +1,21 @@
 /**
  * BriefReady - Frontend JavaScript
  * Vanilla ES modules, no bundler
+ * Phase 2: AI integration, IndexedDB persistence, enhanced UI
  */
 
 // API base URL
 const API_BASE = "/api";
+const MOCK_MODE = new URLSearchParams(window.location.search).has("mock");
 
 // DOM Elements
 const requestInput = document.getElementById("request-input");
 const charCount = document.getElementById("char-count");
 const analyseBtn = document.getElementById("analyse-btn");
 const inputError = document.getElementById("input-error");
-const aiOptIn = document.getElementById("ai-opt-in");
+const aiToggle = document.getElementById("ai-toggle");
+const aiToggleLabel = document.getElementById("ai-toggle-label");
+const clearDataBtn = document.getElementById("clear-data-btn");
 const resultsSection = document.getElementById("results-section");
 const newAnalysisBtn = document.getElementById("new-analysis-btn");
 const maskedTextEl = document.getElementById("masked-text");
@@ -19,17 +23,117 @@ const pointsTableBody = document.querySelector("#points-table tbody");
 const hiddenScopeCard = document.getElementById("hidden-scope-card");
 const hiddenScopeList = document.getElementById("hidden-scope-list");
 const questionsList = document.getElementById("questions-list");
+const questionCount = document.getElementById("question-count");
 const briefFields = document.getElementById("brief-fields");
 const checklistItems = document.getElementById("checklist-items");
+const statusLine = document.getElementById("status-line");
+
+// AI Preview Modal Elements
+const aiPreviewModal = document.getElementById("ai-preview-modal");
+const aiPreviewClose = document.getElementById("ai-preview-close");
+const aiPreviewCancel = document.getElementById("ai-preview-cancel");
+const aiPreviewSend = document.getElementById("ai-preview-send");
+const aiPreviewMaskedText = document.getElementById("ai-preview-masked-text");
+const aiPreviewRedactions = document.getElementById("ai-preview-redactions");
+const aiPreviewQuestions = document.getElementById("ai-preview-questions");
 
 // State
 let currentSessionId = generateSessionId();
 let currentResponse = null;
+let aiOptIn = false;
+let redactedWords = new Set(); // Words user clicked to redact
+
+// IndexedDB setup
+const DB_NAME = "BriefReady";
+const DB_VERSION = 1;
+const STORE_NAME = "analyses";
+
+async function openDB() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve(request.result);
+        request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: "id" });
+            }
+        };
+    });
+}
+
+async function saveAnalysisToDB(analysis) {
+    try {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            const store = tx.objectStore(STORE_NAME);
+            const data = {
+                id: "latest",
+                analysis,
+                timestamp: Date.now(),
+                sessionId: currentSessionId
+            };
+            const request = store.put(data);
+            request.onsuccess = () => resolve(true);
+            request.onerror = () => reject(request.error);
+        });
+    } catch (error) {
+        console.warn("IndexedDB save failed:", error);
+        return false;
+    }
+}
+
+async function loadAnalysisFromDB() {
+    try {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readonly");
+            const store = tx.objectStore(STORE_NAME);
+            const request = store.get("latest");
+            request.onsuccess = () => resolve(request.result || null);
+            request.onerror = () => reject(request.error);
+        });
+    } catch (error) {
+        console.warn("IndexedDB load failed:", error);
+        return null;
+    }
+}
+
+async function clearAnalysisFromDB() {
+    try {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            const store = tx.objectStore(STORE_NAME);
+            const request = store.delete("latest");
+            request.onsuccess = () => resolve(true);
+            request.onerror = () => reject(request.error);
+        });
+    } catch (error) {
+        console.warn("IndexedDB clear failed:", error);
+        return false;
+    }
+}
+
+function generateSessionId() {
+    return "session-" + Date.now() + "-" + Math.random().toString(36).substr(2, 9);
+}
 
 // Initialize
 document.addEventListener("DOMContentLoaded", init);
 
-function init() {
+async function init() {
+    // Load saved analysis from IndexedDB
+    const saved = await loadAnalysisFromDB();
+    if (saved && saved.analysis) {
+        currentResponse = saved.analysis;
+        currentSessionId = saved.sessionId || generateSessionId();
+        renderResults(currentResponse);
+        showResults();
+        updateStatusLine(currentResponse.meta);
+    }
+
     // Input validation
     requestInput.addEventListener("input", handleInputChange);
 
@@ -39,12 +143,31 @@ function init() {
     // New analysis button
     newAnalysisBtn.addEventListener("click", handleNewAnalysis);
 
+    // Clear data button
+    clearDataBtn.addEventListener("click", handleClearData);
+
+    // AI toggle
+    aiToggle.addEventListener("change", handleAIToggle);
+
+    // AI Preview Modal
+    aiPreviewClose.addEventListener("click", closeAIPreviewModal);
+    aiPreviewCancel.addEventListener("click", closeAIPreviewModal);
+    aiPreviewSend.addEventListener("click", sendToAIProvider);
+    aiPreviewModal.addEventListener("click", (e) => {
+        if (e.target === aiPreviewModal) closeAIPreviewModal();
+    });
+
+    // Masked text click handler for redaction
+    maskedTextEl.addEventListener("click", handleMaskedTextClick);
+
     // Initial char count
     updateCharCount();
-}
 
-function generateSessionId() {
-    return "session-" + Date.now() + "-" + Math.random().toString(36).substr(2, 9);
+    // Check mock mode
+    if (MOCK_MODE) {
+        aiToggle.disabled = true;
+        aiToggleLabel.title = "Mock mode: AI toggle disabled";
+    }
 }
 
 function handleInputChange() {
@@ -56,14 +179,9 @@ function updateCharCount() {
     const length = requestInput.value.length;
     charCount.textContent = `${length} / 5000 characters`;
 
-    // Update warning/error states
     charCount.classList.remove("warning", "error");
-    if (length > 4500) {
-        charCount.classList.add("warning");
-    }
-    if (length > 5000) {
-        charCount.classList.add("error");
-    }
+    if (length > 4500) charCount.classList.add("warning");
+    if (length > 5000) charCount.classList.add("error");
 }
 
 function validateInput() {
@@ -104,19 +222,7 @@ async function handleAnalyse() {
     setInputError("");
 
     try {
-        const response = await fetch(`${API_BASE}/analyse`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-                text,
-                session_id: currentSessionId,
-                domain: "web",
-                ai_opt_in: false,
-            }),
-        });
-
+        const response = await callAnalyseAPI(text, aiOptIn);
         const data = await response.json();
 
         if (!response.ok) {
@@ -124,14 +230,72 @@ async function handleAnalyse() {
         }
 
         currentResponse = data;
+        await saveAnalysisToDB(data);
         renderResults(data);
         showResults();
+        updateStatusLine(data.meta);
     } catch (error) {
         console.error("Analyse error:", error);
         setInputError(error.message || "Analysis failed. Please try again.");
+        updateStatusLine({ engine: "rules", warnings: [error.message] });
     } finally {
         setLoading(false);
     }
+}
+
+async function callAnalyseAPI(text, useAI) {
+    // Mock mode fallback
+    if (MOCK_MODE) {
+        const response = await fetch("/fixtures/analyse_example.json");
+        return new Response(JSON.stringify(await response.json()), {
+            status: 200,
+            headers: { "Content-Type": "application/json" }
+        });
+    }
+
+    return fetch(`${API_BASE}/analyse`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            text,
+            session_id: currentSessionId,
+            domain: "web",
+            ai_opt_in: useAI,
+        }),
+    });
+}
+
+async function callAIPreviewAPI(text) {
+    if (MOCK_MODE) {
+        const response = await fetch("/mock/ai_preview_example.json");
+        return new Response(JSON.stringify(await response.json()), {
+            status: 200,
+            headers: { "Content-Type": "application/json" }
+        });
+    }
+
+    const response = await fetch(`${API_BASE}/ai-preview`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            text,
+            session_id: currentSessionId,
+            domain: "web",
+            ai_opt_in: true,
+        }),
+    });
+
+    // If endpoint doesn't exist yet, fall back to local fixture
+    if (response.status === 404) {
+        console.warn("/api/ai-preview not found, using local fixture");
+        const fixtureResponse = await fetch("/mock/ai_preview_example.json");
+        return new Response(JSON.stringify(await fixtureResponse.json()), {
+            status: 200,
+            headers: { "Content-Type": "application/json" }
+        });
+    }
+
+    return response;
 }
 
 function setLoading(loading) {
@@ -157,8 +321,150 @@ function showResults() {
 function handleNewAnalysis() {
     currentSessionId = generateSessionId();
     currentResponse = null;
+    redactedWords.clear();
     resultsSection.classList.add("hidden");
     requestInput.focus();
+}
+
+async function handleClearData() {
+    if (confirm("Clear all saved data? This will remove the current analysis from your browser.")) {
+        await clearAnalysisFromDB();
+        handleNewAnalysis();
+        statusLine.classList.add("hidden");
+        announce("Data cleared");
+    }
+}
+
+function handleAIToggle() {
+    aiOptIn = aiToggle.checked;
+
+    if (aiOptIn) {
+        // Open AI preview modal
+        openAIPreviewModal();
+    } else {
+        // Just update the analyse call to not use AI
+        announce("AI enhanced analysis disabled");
+    }
+}
+
+async function openAIPreviewModal() {
+    const text = requestInput.value.trim();
+    if (!text) {
+        aiToggle.checked = false;
+        return;
+    }
+
+    try {
+        aiPreviewModal.showModal();
+        aiPreviewMaskedText.textContent = "Loading preview...";
+        aiPreviewRedactions.innerHTML = "";
+        aiPreviewQuestions.innerHTML = "";
+
+        const response = await callAIPreviewAPI(text);
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || `HTTP ${response.status}`);
+        }
+
+        renderAIPreview(data);
+    } catch (error) {
+        console.error("AI preview error:", error);
+        aiPreviewMaskedText.textContent = "Failed to load preview: " + error.message;
+    }
+}
+
+function closeAIPreviewModal() {
+    aiPreviewModal.close();
+    aiToggle.checked = false;
+    aiOptIn = false;
+}
+
+async function sendToAIProvider() {
+    if (!currentResponse) {
+        // Need to analyse first with AI
+        closeAIPreviewModal();
+        aiToggle.checked = true;
+        aiOptIn = true;
+        await handleAnalyse();
+        return;
+    }
+
+    closeAIPreviewModal();
+    // The analysis was already done with ai_opt_in=true in the preview
+    // But we need to re-run with ai_opt_in=true if we haven't already
+    await handleAnalyse();
+}
+
+function renderAIPreview(data) {
+    // Masked text
+    aiPreviewMaskedText.textContent = data.masked_text;
+
+    // Redactions
+    aiPreviewRedactions.innerHTML = "";
+    if (data.redactions && data.redactions.length > 0) {
+        for (const redaction of data.redactions) {
+            const li = document.createElement("li");
+            li.textContent = `${redaction.kind}: ${redaction.placeholder} (chars ${redaction.start}–${redaction.end})`;
+            aiPreviewRedactions.appendChild(li);
+        }
+    } else {
+        const li = document.createElement("li");
+        li.textContent = "No PII detected";
+        li.style.color = "var(--color-text-light)";
+        li.style.fontStyle = "italic";
+        aiPreviewRedactions.appendChild(li);
+    }
+
+    // Questions
+    aiPreviewQuestions.innerHTML = "";
+    if (data.questions && data.questions.length > 0) {
+        for (const question of data.questions) {
+            const li = document.createElement("li");
+            const textDiv = document.createElement("div");
+            textDiv.className = "question-text";
+            textDiv.textContent = question.text;
+
+            if (question.source === "ai") {
+                const badge = document.createElement("span");
+                badge.className = "ai-suggested-badge";
+                badge.textContent = "AI-suggested";
+                textDiv.appendChild(badge);
+            }
+
+            li.appendChild(textDiv);
+            aiPreviewQuestions.appendChild(li);
+        }
+    }
+}
+
+function updateStatusLine(meta) {
+    statusLine.innerHTML = "";
+    statusLine.classList.remove("hidden");
+
+    // Engine badge
+    const engineBadge = document.createElement("span");
+    engineBadge.className = "status-badge engine";
+    engineBadge.textContent = meta.engine === "rules+ai" ? "AI Enhanced" : "Rules Only";
+    statusLine.appendChild(engineBadge);
+
+    // Warnings
+    if (meta.warnings && meta.warnings.length > 0) {
+        for (const warning of meta.warnings) {
+            const warnBadge = document.createElement("span");
+            warnBadge.className = "status-badge warning";
+            warnBadge.textContent = warning;
+            statusLine.appendChild(warnBadge);
+        }
+    }
+
+    // AI unavailable notice
+    if (meta.engine === "rules" && meta.warnings && meta.warnings.some(w => w.toLowerCase().includes("ai"))) {
+        const aiBadge = document.createElement("span");
+        aiBadge.className = "status-badge ai";
+        aiBadge.textContent = "AI unavailable: rules only";
+        statusLine.appendChild(aiBadge);
+    }
 }
 
 // Rendering functions
@@ -171,21 +477,117 @@ function renderResults(data) {
 }
 
 function renderMaskedText(data) {
-    // Use textContent only - never innerHTML (security rule)
-    maskedTextEl.textContent = data.masked_text;
+    // Build masked text with clickable words and redactions
+    let text = data.masked_text;
+    const redactions = data.redactions || [];
 
-    // Highlight redactions in the masked text display
-    if (data.redactions && data.redactions.length > 0) {
-        // We'll just show the plain masked text for simplicity
-        // Could add highlighting by creating text nodes with spans
+    // Sort redactions by start position
+    redactions.sort((a, b) => a.start - b.end);
+
+    // Build HTML using textContent-safe approach: create text nodes and elements
+    maskedTextEl.innerHTML = ""; // We'll build with createElement for clickable words
+
+    let lastEnd = 0;
+    const words = text.split(/(\s+)/); // Split keeping whitespace
+    let charIndex = 0;
+
+    // Actually, let's do a simpler approach: find capitalized words and make them clickable
+    // But we need to handle redactions too
+
+    // For simplicity and security, let's just use textContent and add click handler
+    // that finds the word at click position
+    maskedTextEl.textContent = text;
+
+    // Store redaction info for click handling
+    maskedTextEl.dataset.redactions = JSON.stringify(redactions);
+}
+
+function handleMaskedTextClick(event) {
+    // Only handle clicks on words, not whitespace
+    const target = event.target;
+    if (target === maskedTextEl) {
+        // Clicked on the text area itself, find word at position
+        const range = document.caretRangeFromPoint(event.clientX, event.clientY);
+        if (range) {
+            const textNode = range.startContainer;
+            if (textNode.nodeType === Node.TEXT_NODE) {
+                const text = textNode.textContent;
+                const offset = range.startOffset;
+
+                // Find word boundaries
+                let start = offset;
+                while (start > 0 && /\w/.test(text[start - 1])) start--;
+                let end = offset;
+                while (end < text.length && /\w/.test(text[end])) end++;
+
+                if (start < end) {
+                    const word = text.slice(start, end);
+                    // Check if capitalized (first letter uppercase, rest lowercase or mixed)
+                    if (/^[A-Z][a-zA-Z]*$/.test(word) && word.length > 2) {
+                        toggleRedaction(word, textNode, start, end);
+                    }
+                }
+            }
+        }
     }
 }
 
+function toggleRedaction(word, textNode, start, end) {
+    const fullText = maskedTextEl.textContent;
+    const globalStart = getGlobalOffset(textNode, start);
+    const globalEnd = getGlobalOffset(textNode, end);
+
+    if (redactedWords.has(word)) {
+        redactedWords.delete(word);
+    } else {
+        redactedWords.add(word);
+    }
+
+    // Re-render with redactions applied
+    renderMaskedTextWithRedactions(fullText, redactedWords);
+}
+
+function getGlobalOffset(textNode, localOffset) {
+    // Walk previous siblings to find global offset
+    let offset = localOffset;
+    let node = textNode.previousSibling;
+    while (node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+            offset += node.textContent.length;
+        } else if (node.textContent) {
+            offset += node.textContent.length;
+        }
+        node = node.previousSibling;
+    }
+    return offset;
+}
+
+function renderMaskedTextWithRedactions(text, redactedWordsSet) {
+    // Clear and rebuild with redactions marked
+    maskedTextEl.innerHTML = "";
+
+    // Simple approach: split by word boundaries and wrap redacted words
+    const words = text.split(/(\b\w+\b)/);
+    const fragment = document.createDocumentFragment();
+
+    for (const word of words) {
+        if (redactedWordsSet.has(word) && /^[A-Z][a-zA-Z]*$/.test(word)) {
+            const span = document.createElement("span");
+            span.className = "redaction";
+            span.textContent = "[REDACTED]";
+            span.title = `Redacted: ${word}`;
+            fragment.appendChild(span);
+        } else {
+            fragment.appendChild(document.createTextNode(word));
+        }
+    }
+
+    maskedTextEl.appendChild(fragment);
+}
+
 function renderPoints(points) {
-    // Clear table
     pointsTableBody.innerHTML = "";
 
-    // Sort: Confirmed first, then Unclear, Needs confirmation, Missing
     const statusOrder = {
         "Confirmed": 0,
         "Unclear": 1,
@@ -193,9 +595,9 @@ function renderPoints(points) {
         "Missing": 3,
     };
 
-    const sortedPoints = [...points].sort((a, b) => {
-        return (statusOrder[a.verification_status] || 99) - (statusOrder[b.verification_status] || 99);
-    });
+    const sortedPoints = [...points].sort((a, b) =>
+        (statusOrder[a.verification_status] || 99) - (statusOrder[b.verification_status] || 99)
+    );
 
     for (const point of sortedPoints) {
         const row = document.createElement("tr");
@@ -264,7 +666,14 @@ function renderHiddenScope(hiddenScope) {
 
         const triggerDiv = document.createElement("div");
         triggerDiv.className = "hidden-scope-trigger";
-        triggerDiv.textContent = `Trigger: "${item.trigger_span.text}"`;
+        // Highlight the trigger text
+        const triggerText = document.createTextNode(`Trigger: "`);
+        triggerDiv.appendChild(triggerText);
+        const highlight = document.createElement("span");
+        highlight.className = "source-highlight";
+        highlight.textContent = item.trigger_span.text;
+        triggerDiv.appendChild(highlight);
+        triggerDiv.appendChild(document.createTextNode(`"`));
         li.appendChild(triggerDiv);
 
         if (item.implications && item.implications.length > 0) {
@@ -290,12 +699,27 @@ function renderHiddenScope(hiddenScope) {
 function renderQuestions(questions) {
     questionsList.innerHTML = "";
 
+    if (questions.length === 0) {
+        questionCount.textContent = "No questions";
+        return;
+    }
+
+    questionCount.textContent = `${questions.length} question${questions.length !== 1 ? "s" : ""}`;
+
     for (const question of questions) {
         const li = document.createElement("li");
 
         const textDiv = document.createElement("div");
         textDiv.className = "question-text";
         textDiv.textContent = question.text;
+
+        if (question.source === "ai") {
+            const badge = document.createElement("span");
+            badge.className = "ai-suggested-badge";
+            badge.textContent = "AI-suggested";
+            textDiv.appendChild(badge);
+        }
+
         li.appendChild(textDiv);
 
         const reasonDiv = document.createElement("div");
@@ -323,7 +747,6 @@ function renderBrief(brief) {
     briefFields.innerHTML = "";
     checklistItems.innerHTML = "";
 
-    // Sort fields: Confirmed first
     const statusOrder = {
         "Confirmed": 0,
         "Unclear": 1,
@@ -331,9 +754,9 @@ function renderBrief(brief) {
         "Missing": 3,
     };
 
-    const sortedFields = [...brief.fields].sort((a, b) => {
-        return (statusOrder[a.status] || 99) - (statusOrder[b.status] || 99);
-    });
+    const sortedFields = [...brief.fields].sort((a, b) =>
+        (statusOrder[a.status] || 99) - (statusOrder[b.status] || 99)
+    );
 
     for (const field of sortedFields) {
         const dt = document.createElement("dt");
@@ -360,4 +783,15 @@ function renderBrief(brief) {
         li.style.fontStyle = "italic";
         checklistItems.appendChild(li);
     }
+}
+
+// Accessibility: announce to screen readers
+function announce(message) {
+    const liveRegion = document.createElement("div");
+    liveRegion.setAttribute("role", "status");
+    liveRegion.setAttribute("aria-live", "polite");
+    liveRegion.className = "visually-hidden";
+    liveRegion.textContent = message;
+    document.body.appendChild(liveRegion);
+    setTimeout(() => liveRegion.remove(), 1000);
 }

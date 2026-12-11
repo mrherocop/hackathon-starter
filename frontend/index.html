@@ -11,42 +11,51 @@
         <div class="container">
             <h1 class="logo">BriefReady</h1>
             <p class="tagline">Turn vague requests into clear briefs</p>
+            <div class="header-actions">
+                <label class="ai-toggle" id="ai-toggle-label">
+                    <input type="checkbox" id="ai-toggle">
+                    <span class="ai-toggle-slider"></span>
+                    <span class="ai-toggle-label">AI Enhanced</span>
+                </label>
+                <button id="clear-data-btn" class="btn btn-secondary btn-sm" aria-label="Clear saved data">Clear My Data</button>
+            </div>
         </div>
     </header>
 
     <main class="main">
         <div class="container">
+            <!-- Status Line -->
+            <div class="status-line" id="status-line" aria-live="polite"></div>
+
             <!-- Input Section -->
-            <section class="section input-section">
+            <section class="section input-section" id="input-section">
                 <h2>Paste Client Request</h2>
                 <textarea
                     id="request-input"
                     class="textarea"
                     placeholder="e.g., Build a modern website quickly. Need it to look professional and load fast. Budget around $2000."
                     rows="6"
+                    aria-describedby="char-count input-error"
                 ></textarea>
                 <div class="input-meta">
                     <span id="char-count" class="char-count">0 / 5000 characters</span>
-                    <label class="checkbox-label">
-                        <input type="checkbox" id="ai-opt-in" disabled>
-                        <span>AI-enhanced analysis (coming soon)</span>
-                    </label>
                 </div>
                 <button id="analyse-btn" class="btn btn-primary" disabled>Analyse Request</button>
-                <p id="input-error" class="error-message hidden"></p>
+                <p id="input-error" class="error-message hidden" role="alert"></p>
             </section>
 
             <!-- Results Section -->
-            <section class="section results-section hidden" id="results-section">
+            <section class="section results-section hidden" id="results-section" aria-labelledby="results-heading">
+                <h2 id="results-heading" class="visually-hidden">Analysis Results</h2>
                 <div class="section-header">
                     <h2>Analysis Results</h2>
                     <button id="new-analysis-btn" class="btn btn-secondary">New Analysis</button>
                 </div>
 
-                <!-- Masked Text Preview -->
+                <!-- Masked Text Preview with clickable words -->
                 <details class="masked-text-details">
-                    <summary>Masked Text (PII removed)</summary>
-                    <pre id="masked-text" class="masked-text"></pre>
+                    <summary>Masked Text (PII removed) <span class="hint">Click capitalised words to redact</span></summary>
+                    <pre id="masked-text" class="masked-text" tabindex="0" role="textbox" aria-label="Masked request text with redacted PII"></pre>
                 </details>
 
                 <!-- Points Table -->
@@ -68,15 +77,19 @@
                     </div>
                 </div>
 
-                <!-- Hidden Scope -->
-                <div class="card hidden-scope-card" id="hidden-scope-card">
-                    <h3>Hidden Scope (Needs Confirmation)</h3>
+                <!-- Hidden Scope (Needs Confirmation) -->
+                <div class="card hidden-scope-card hidden" id="hidden-scope-card">
+                    <h3>Needs Confirmation (Hidden Scope)</h3>
+                    <p class="hidden-scope-note">These are implied work items detected from your request. They are <strong>not requirements</strong> — each needs your confirmation before being added to the brief.</p>
                     <ul id="hidden-scope-list" class="hidden-scope-list"></ul>
                 </div>
 
                 <!-- Questions -->
                 <div class="card">
-                    <h3>Questions for Client</h3>
+                    <div class="card-header">
+                        <h3>Questions for Client</h3>
+                        <span class="question-count" id="question-count" aria-live="polite"></span>
+                    </div>
                     <ol id="questions-list" class="questions-list"></ol>
                 </div>
 
@@ -92,6 +105,39 @@
             </section>
         </div>
     </main>
+
+    <!-- AI Preview Modal -->
+    <dialog id="ai-preview-modal" class="modal" aria-labelledby="ai-preview-title" aria-modal="true">
+        <div class="modal-backdrop" tabindex="-1"></div>
+        <div class="modal-content">
+            <header class="modal-header">
+                <h2 id="ai-preview-title">AI Preview</h2>
+                <button class="modal-close" id="ai-preview-close" aria-label="Close preview">&times;</button>
+            </header>
+            <div class="modal-body">
+                <p class="modal-description">Review what will be sent to the AI provider. Your request text is masked (PII removed) and only the questions below are shared.</p>
+
+                <div class="preview-section">
+                    <h3>Masked Text</h3>
+                    <pre id="ai-preview-masked-text" class="preview-text"></pre>
+                </div>
+
+                <div class="preview-section">
+                    <h3>Redactions Applied</h3>
+                    <ul id="ai-preview-redactions" class="redactions-list"></ul>
+                </div>
+
+                <div class="preview-section">
+                    <h3>Questions to Send</h3>
+                    <ol id="ai-preview-questions" class="preview-questions-list"></ol>
+                </div>
+            </div>
+            <footer class="modal-footer">
+                <button id="ai-preview-cancel" class="btn btn-secondary">Cancel</button>
+                <button id="ai-preview-send" class="btn btn-primary">Send to AI Provider</button>
+            </footer>
+        </div>
+    </dialog>
 
     <footer class="footer">
         <div class="container">

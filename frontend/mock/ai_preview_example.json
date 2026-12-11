@@ -1,0 +1,188 @@
+{
+  "masked_text": "Build a modern website quickly for my startup. My email is john@example.com and phone is +1-555-123-4567. Budget around $2000.",
+  "redactions": [
+    {
+      "kind": "email",
+      "placeholder": "[EMAIL_1]",
+      "start": 58,
+      "end": 76
+    },
+    {
+      "kind": "phone",
+      "placeholder": "[PHONE_1]",
+      "start": 91,
+      "end": 106
+    }
+  ],
+  "questions": [
+    {
+      "decision_id": "core.deadline",
+      "text": "When is the target completion date?",
+      "priority": "Blocking",
+      "reason": "Asked because 'Deadline' ('quickly') is vague - we need specifics.",
+      "options": [
+        "ASAP",
+        "1 week",
+        "2 weeks",
+        "1 month",
+        "2-3 months",
+        "3+ months",
+        "Flexible",
+        "Specific date"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "web.features",
+      "text": "What features and functionality should the site have?",
+      "priority": "Blocking",
+      "reason": "Asked because 'Features & Functionality' was not mentioned in the request.",
+      "options": [
+        "Contact form",
+        "User authentication",
+        "Admin dashboard",
+        "CMS/Blog",
+        "E-commerce/Shop",
+        "Payment integration",
+        "Search & filtering",
+        "Booking/Calendar",
+        "Real-time chat",
+        "Notifications",
+        "API/Integrations",
+        "Multi-language",
+        "User accounts",
+        "File upload",
+        "Not sure yet"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "core.content_owner",
+      "text": "Who provides text, images, logo, and other assets?",
+      "priority": "Blocking",
+      "reason": "Asked because 'Content Owner' was not mentioned in the request.",
+      "options": [
+        "Client provides everything",
+        "Freelancer creates everything",
+        "Client provides text, freelancer sources images",
+        "Freelancer writes copy, client provides images",
+        "Mixed/Unclear"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "web.page_count",
+      "text": "How many pages/screens are needed?",
+      "priority": "Blocking",
+      "reason": "Asked because 'Page Count' was not mentioned in the request.",
+      "options": [
+        "1 (landing page)",
+        "2-5 pages",
+        "6-10 pages",
+        "11-20 pages",
+        "20+ pages",
+        "Not sure"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "core.budget",
+      "text": "What is the budget range for this project?",
+      "priority": "Important",
+      "reason": "Asked because 'Budget' was not mentioned in the request.",
+      "options": [
+        "Under $500",
+        "$500-$1,000",
+        "$1,000-$3,000",
+        "$3,000-$5,000",
+        "$5,000-$10,000",
+        "$10,000-$25,000",
+        "$25,000+",
+        "Prefer not to say"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "core.definition_of_done",
+      "text": "What does 'done' look like? What are the acceptance criteria?",
+      "priority": "Important",
+      "reason": "Asked because 'Definition of Done' was not mentioned in the request.",
+      "options": [
+        "Client approves design",
+        "All pages functional",
+        "Deployed to production",
+        "Tests pass",
+        "Documentation provided",
+        "Source files handed over",
+        "Not defined yet"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "core.revisions",
+      "text": "How many revision rounds are included?",
+      "priority": "Important",
+      "reason": "Asked because 'Revision Limit' was not mentioned in the request.",
+      "options": [
+        "1 round",
+        "2 rounds",
+        "3 rounds",
+        "Unlimited",
+        "As needed",
+        "Not specified"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "web.design_style",
+      "text": "What design style or visual direction do you prefer?",
+      "priority": "Important",
+      "reason": "Asked because 'Design Style' ('modern') is vague - we need specifics.",
+      "options": [
+        "Modern & clean",
+        "Minimal",
+        "Bold & colorful",
+        "Dark mode",
+        "Professional/Corporate",
+        "Creative/Playful",
+        "Elegant/Luxury",
+        "Brutalist",
+        "Material Design",
+        "Match existing brand",
+        "No preference"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "web.tech_stack",
+      "text": "Do you have a preferred technology stack or hosting platform?",
+      "priority": "Nice to have",
+      "reason": "AI-suggested: Technical stack can impact timeline and maintenance.",
+      "options": [
+        "React/Next.js",
+        "Vue/Nuxt",
+        "Svelte/SvelteKit",
+        "Vanilla JS",
+        "WordPress",
+        "Webflow",
+        "No preference",
+        "Follow freelancer recommendation"
+      ],
+      "source": "ai"
+    },
+    {
+      "decision_id": "core.timeline_phases",
+      "text": "Should the project be delivered in phases/milestones?",
+      "priority": "Nice to have",
+      "reason": "AI-suggested: Phased delivery reduces risk for larger projects.",
+      "options": [
+        "Yes, weekly milestones",
+        "Yes, bi-weekly milestones",
+        "Yes, monthly milestones",
+        "No, single delivery",
+        "Not sure"
+      ],
+      "source": "ai"
+    }
+  ]
+}
