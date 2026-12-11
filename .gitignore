@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.example
+CLAUDE.local.md
 .DS_Store
 Thumbs.db
 *.swp
@@ -16,5 +17,4 @@ venv/
 .pytest_cache/
 .coverage
 htmlcov/
-CLAUDE.local.md
 

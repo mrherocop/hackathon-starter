@@ -73,6 +73,34 @@ Each session should append an entry with date, author, tool/model used, and what
 
 ---
 
+## 2026-12-11 — Aveek Mukherjee — Claude Opus 5.5
+
+**Tool/Model:** Claude Code (Claude Opus 5.5)
+
+**Generated (Phase 2 — AI Integration):**
+- `backend/app/ai/provider.py` — OpenAI-compatible async AI provider with:
+  - Circuit breaker (3 failures → 60s open, half-open retry)
+  - Environment-based config (AI_BASE_URL, AI_API_KEY, AI_MODEL, AI_TIMEOUT_SECONDS)
+  - One retry on timeout/5xx, graceful fallback to rules-only with warning
+  - Temporary fakes for `build_messages`, `parse_ai_json`, `apply_ai` (to be replaced by Tapabrata/Arkajit)
+- `backend/app/ai/__init__.py` — Exports: `enhance`, `is_ai_available`, `get_circuit_breaker_status`, `AIProviderError`
+- `backend/app/api.py` — Phase 2 modifications:
+  - Added `POST /api/ai-preview` endpoint (returns AIEnhanceRequest, no network call)
+  - Updated `POST /api/analyse` to support `ai_opt_in` flag
+  - AI enhancement only when `ai_opt_in=true` AND AI configured
+  - Cache key now includes `ai_opt_in` flag (separate entries for rules vs AI)
+  - Fallback: on any AI failure, returns rules-only + "AI unavailable: rules only" warning
+- `backend/app/privacy/cache.py` — Updated cache key to include `ai_opt_in` flag
+- `PRIVACY_AUDIT.md` — Complete privacy audit template documenting all data flows, PII masking, caching, logging, AI provider, and compliance checklist
+
+**Notes:** 
+- AI is OFF by default (no network calls unless explicitly opted in and configured)
+- Rules-only path always works with zero network calls
+- Engine package still has no network imports (verified by test_ast_no_network.py)
+- All 70 backend tests pass
+
+---
+
 ## 2026-12-10 — Aveek Mukherjee — Claude Opus 5.5 (Merge Resolution)
 
 **Tool/Model:** Claude Code (Claude Opus 5.5)
