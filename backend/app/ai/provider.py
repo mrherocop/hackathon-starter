@@ -10,11 +10,13 @@ Environment variables (all optional, AI off by default):
 """
 
 from __future__ import annotations
+
+import json
+import logging
 import os
 import time
-import logging
-from typing import Optional
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+
 import httpx
 
 from backend.app.contracts import AIEnhanceRequest, AIEnhanceResponse, Question
@@ -23,9 +25,9 @@ logger = logging.getLogger(__name__)
 
 # ============================================================
 # TEMPORARY FAKES (delete once real implementations land)
-# Owner: Tapabrata - backend/app/ai/prompts.py, backend/app/ai/parse.py
-# Owner: Arkajit  - backend/app/engine/__init__.py (apply_ai)
+# Owners: Tapabrata (prompts.py, parse.py), Arkajit (engine apply_ai)
 # ============================================================
+
 
 def build_messages(req: AIEnhanceRequest) -> list[dict[str, str]]:
     """
@@ -57,7 +59,6 @@ def parse_ai_json(raw: str) -> AIEnhanceResponse:
     TEMPORARY FAKE: Parse AI response JSON.
     Replace with: from backend.app.ai.parse import parse_ai_json
     """
-    import json
     data = json.loads(raw)
     # Validate structure
     return AIEnhanceResponse(
@@ -84,6 +85,7 @@ def apply_ai(response, ai: AIEnhanceResponse):
 # ============================================================
 # CIRCUIT BREAKER
 # ============================================================
+
 
 @dataclass
 class CircuitBreaker:
@@ -120,6 +122,7 @@ _circuit_breaker = CircuitBreaker()
 # PROVIDER CONFIG
 # ============================================================
 
+
 @dataclass
 class ProviderConfig:
     base_url: str = ""
@@ -128,7 +131,7 @@ class ProviderConfig:
     timeout_seconds: float = 15.0
 
     @classmethod
-    def from_env(cls) -> "ProviderConfig":
+    def from_env(cls) -> ProviderConfig:
         return cls(
             base_url=os.getenv("AI_BASE_URL", "").rstrip("/"),
             api_key=os.getenv("AI_API_KEY", ""),
@@ -140,7 +143,7 @@ class ProviderConfig:
         return bool(self.base_url and self.api_key and self.model)
 
 
-_config: Optional[ProviderConfig] = None
+_config: ProviderConfig | None = None
 
 
 def get_config() -> ProviderConfig:
@@ -153,6 +156,7 @@ def get_config() -> ProviderConfig:
 # ============================================================
 # AI PROVIDER
 # ============================================================
+
 
 class AIProviderError(Exception):
     """Raised when AI provider fails."""
@@ -195,7 +199,6 @@ async def enhance(req: AIEnhanceRequest) -> AIEnhanceResponse:
             raw = data["choices"][0]["message"]["content"]
             result = parse_ai_json(raw)
             _circuit_breaker.record_success()
-            return result
         except httpx.TimeoutException as e:
             _circuit_breaker.record_failure()
             raise AIProviderError(f"AI timeout: {e}") from e
@@ -205,6 +208,8 @@ async def enhance(req: AIEnhanceRequest) -> AIEnhanceResponse:
         except Exception as e:
             _circuit_breaker.record_failure()
             raise AIProviderError(f"AI error: {e}") from e
+        else:
+            return result
 
 
 def is_ai_available() -> bool:
