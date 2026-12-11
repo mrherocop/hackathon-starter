@@ -11,10 +11,10 @@ Rules:
 4. Vague terms near a decision cap it at Unclear, modality "ambiguous"
 """
 from __future__ import annotations
+import re
 from dataclasses import dataclass
 from typing import Optional
 from ..contracts import EvidenceItem, Span, Status, Modality, VagueTerm
-from ._dev_kb import VAGUE_TERMS
 
 
 @dataclass
@@ -43,14 +43,16 @@ def verify_span(masked_text: str, item: EvidenceItem) -> tuple[bool, Optional[st
     return True, None
 
 
-def find_vague_terms_near_span(masked_text: str, span: Span, window: int = 50, decision_id: str | None = None) -> list[VagueTerm]:
+def find_vague_terms_near_span(masked_text: str, span: Span, window: int = 50, decision_id: str | None = None, vague_terms: list[VagueTerm] | None = None) -> list[VagueTerm]:
     """Find vague/hedge terms near a span that are relevant to the given decision_id."""
+    if not vague_terms:
+        return []
     start = max(0, span.start - window)
     end = min(len(masked_text), span.end + window)
     window_text = masked_text[start:end].lower()
 
     found = []
-    for vt in VAGUE_TERMS:
+    for vt in vague_terms:
         # Simple word boundary check
         pattern = r'\b' + re.escape(vt.term.lower()) + r'\b'
         if re.search(pattern, window_text):
@@ -60,10 +62,7 @@ def find_vague_terms_near_span(masked_text: str, span: Span, window: int = 50, d
     return found
 
 
-import re
-
-
-def apply_trust_gate(masked_text: str, items: list[EvidenceItem]) -> TrustGateResult:
+def apply_trust_gate(masked_text: str, items: list[EvidenceItem], vague_terms: list[VagueTerm]) -> TrustGateResult:
     """
     Apply trust gate rules to evidence items.
     """
@@ -116,14 +115,14 @@ def apply_trust_gate(masked_text: str, items: list[EvidenceItem]) -> TrustGateRe
 
             # Check vague/hedge terms near span
             elif item.exact_text_span is not None:
-                vague_terms = find_vague_terms_near_span(masked_text, item.exact_text_span, decision_id=item.decision_id)
-                if vague_terms:
+                vague_terms_near = find_vague_terms_near_span(masked_text, item.exact_text_span, decision_id=item.decision_id, vague_terms=vague_terms)
+                if vague_terms_near:
                     new_status = "Unclear"
                     confidence = min(confidence, 0.6)
                     # Set modality to ambiguous if vague term found
                     new_modality = "ambiguous"
                     note_parts = [item.note] if item.note else []
-                    vague_descs = [f"'{vt.term}' ({vt.kind})" for vt in vague_terms]
+                    vague_descs = [f"'{vt.term}' ({vt.kind})" for vt in vague_terms_near]
                     note_parts.append(f"Vague/hedge terms nearby: {', '.join(vague_descs)} - capped at Unclear")
                     new_note = "; ".join(note_parts)
 

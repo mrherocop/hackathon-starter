@@ -10,7 +10,6 @@ from typing import Optional
 from ..contracts import (
     EvidenceItem, Question, Brief, BriefField, Priority, Decision, Status
 )
-from ._dev_kb import ALL_DECISIONS
 
 
 # Priority order for sorting

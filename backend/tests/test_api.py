@@ -66,7 +66,8 @@ class TestAnalyseEndpoint:
         deliverable = next(p for p in points if p["decision_id"] == "core.deliverable")
         assert deliverable["verification_status"] == "Confirmed"
         assert deliverable["modality"] == "required"
-        assert deliverable["exact_text_span"]["text"] == "website"
+        # New KB has "build" as keyword, matches first
+        assert deliverable["exact_text_span"]["text"] == "Build"
 
         # Find Unclear items (design_style and deadline should be Unclear)
         unclear = [p for p in points if p["verification_status"] == "Unclear"]

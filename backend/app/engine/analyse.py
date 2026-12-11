@@ -1,15 +1,17 @@
 """
-Main analyse function: pure function, deterministic, no network, no globals mutated.
-Timestamps injected via now() parameter so tests are stable.
+Main analyse function: pure function, deterministic, no
+network, no globals mutated.
+Timestamps injected via now() parameter so tests are
+stable.
 """
 from __future__ import annotations
+
 import re
 from datetime import datetime, timezone
 from typing import Optional, Callable
 from ..contracts import (
     AnalyseResponse, Redaction, Meta, Span
 )
-from ._dev_kb import ALL_DECISIONS
 from .silence import run_silence_analysis, detect_domains
 from .trust_gate import apply_trust_gate
 from .hidden_scope import find_hidden_scope
@@ -18,7 +20,8 @@ from .questions_brief import build_questions, build_brief
 
 # Simple redaction patterns (email, phone, URL, etc.)
 REDACTION_PATTERNS = [
-    (r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b', 'email', '[EMAIL_{n}]'),
+    (r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b',
+     'email', '[EMAIL_{n}]'),
     (r'\b(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b', 'phone', '[PHONE_{n}]'),
     (r'https?://[^\s]+', 'url', '[URL_{n}]'),
     (r'\b\d{2,3}[-.\s]?\d{3}[-.\s]?\d{4}\b', 'upi', '[UPI_{n}]'),
@@ -29,7 +32,8 @@ REDACTION_PATTERNS = [
 
 def mask_text(text: str) -> tuple[str, list[Redaction]]:
     """
-    Mask PII in text and return masked_text + redactions list.
+    Mask PII in text and return masked_text + redactions
+    list.
     Simple non-overlapping replacement.
     """
     masked = text
@@ -70,7 +74,7 @@ def now_iso() -> str:
 def analyse(
     masked_text: str,
     domain: Optional[str],
-    kb_decisions: list,  # Accept decisions from KB (will be ALL_DECISIONS in practice)
+    kb: dict,  # Full KB dict from loader: {"decisions": [], "vague_terms": [], "hidden_triggers": []}
     now: Optional[Callable[[], str]] = None
 ) -> AnalyseResponse:
     """
@@ -79,7 +83,7 @@ def analyse(
     Args:
         masked_text: The text with PII already masked
         domain: Optional domain hint (e.g., "web")
-        kb_decisions: List of Decision objects from knowledge base
+        kb: Knowledge base dict with decisions, vague_terms, hidden_triggers
         now: Optional timestamp function for testing (defaults to now_iso)
 
     Returns:
@@ -89,25 +93,25 @@ def analyse(
     timestamp = timestamp_fn()
 
     # Detect domains from text
-    detected_domains = detect_domains(masked_text)
+    detected_domains = detect_domains(masked_text, kb["decisions"])
     if domain and domain not in detected_domains:
         detected_domains.append(domain)
 
     # Run silence analysis (core evidence detection)
-    items = run_silence_analysis(masked_text, domain, timestamp)
+    items = run_silence_analysis(masked_text, domain, kb["decisions"], kb["vague_terms"], timestamp)
 
     # Apply trust gate (span verification, status capping)
-    trust_result = apply_trust_gate(masked_text, items)
+    trust_result = apply_trust_gate(masked_text, items, kb["vague_terms"])
     items = trust_result.items
 
     # Find hidden scope
-    hidden_scope = find_hidden_scope(masked_text)
+    hidden_scope = find_hidden_scope(masked_text, kb["hidden_triggers"])
 
     # Build questions
-    questions = build_questions(items, kb_decisions)
+    questions = build_questions(items, kb["decisions"])
 
     # Build brief
-    brief = build_brief(items, kb_decisions)
+    brief = build_brief(items, kb["decisions"])
 
     # Build meta
     meta = Meta(
@@ -141,8 +145,12 @@ def analyse_full(
     # Mask PII first
     masked_text, redactions = mask_text(text)
 
+    # Load KB (import here to avoid circular)
+    from ..kb import load_kb
+    kb = load_kb(domain)
+
     # Run analysis
-    response = analyse(masked_text, domain, ALL_DECISIONS, now)
+    response = analyse(masked_text, domain, kb, now)
 
     # Add redactions to response
     response.redactions = redactions

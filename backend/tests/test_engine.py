@@ -6,16 +6,27 @@ from __future__ import annotations
 import json
 import pytest
 from hypothesis import given, strategies as st, settings, HealthCheck
-from app.contracts import AnalyseResponse, EvidenceItem, Status
+from app.contracts import AnalyseResponse, EvidenceItem, Status, Span, VagueTerm
 from app.engine import analyse_full, analyse, ALL_DECISIONS
 from app.engine.extractors import extract_all
 from app.engine.negation_modality import analyze_negation_modality
 from app.engine.trust_gate import apply_trust_gate
-from app.contracts import Span
+from app.engine.hidden_scope import find_hidden_scope
+from app.kb import load_kb
 
 
 # Fixed timestamp for deterministic tests
 FIXED_NOW = "2026-01-15T10:00:00Z"
+
+# Load KB for tests
+KB = load_kb("web")
+VAGUE_TERMS = KB["vague_terms"]
+HIDDEN_TRIGGERS = KB["hidden_triggers"]
+ALL_DECISIONS_KB = KB["decisions"]
+
+
+def fixed_now() -> str:
+    return FIXED_NOW
 
 
 def fixed_now() -> str:
@@ -28,7 +39,7 @@ class TestGoldenExample:
     def test_golden_example(self):
         """Test the exact golden example from fixtures/analyse_example.json."""
         input_text = "Build a modern website quickly."
-        response = analyse_full(input_text, "test-session", now=fixed_now)
+        response = analyse_full(input_text, "test-session", domain="web", now=fixed_now)
 
         # Load expected fixture
         import os
@@ -109,10 +120,7 @@ class TestSpanVerification:
     @settings(max_examples=100, suppress_health_check=[HealthCheck.function_scoped_fixture])
     def test_hidden_scope_spans(self, text: str):
         """Hidden scope spans must also be valid."""
-        from app.engine.hidden_scope import find_hidden_scope
-
-        masked_text, _ = text, []  # Simplified - we just test the function directly
-        hidden = find_hidden_scope(text)
+        hidden = find_hidden_scope(text, HIDDEN_TRIGGERS)
 
         for item in hidden:
             span = item.trigger_span
@@ -126,7 +134,7 @@ class TestVagueAndHedgeTerms:
     def test_maybe_around_five_pages_never_confirmed(self):
         """'Maybe around five pages' never yields Confirmed for page_count."""
         text = "Maybe around five pages"
-        response = analyse_full(text, "test-session", now=fixed_now)
+        response = analyse_full(text, "test-session", domain="web", now=fixed_now)
 
         page_count_item = next((p for p in response.points if p.decision_id == "web.page_count"), None)
         assert page_count_item is not None
@@ -136,7 +144,7 @@ class TestVagueAndHedgeTerms:
     def test_no_login_needed_flagged_negated(self):
         """'no login needed' is flagged as negated."""
         text = "no login needed"
-        response = analyse_full(text, "test-session", now=fixed_now)
+        response = analyse_full(text, "test-session", domain="web", now=fixed_now)
 
         # Login triggers hidden scope, check if it's detected
         # The word "login" should trigger hidden scope
@@ -146,7 +154,7 @@ class TestVagueAndHedgeTerms:
     def test_vague_term_caps_at_unclear(self):
         """Vague terms like 'modern' cap at Unclear."""
         text = "Build a modern website"
-        response = analyse_full(text, "test-session", now=fixed_now)
+        response = analyse_full(text, "test-session", domain="web", now=fixed_now)
 
         design_item = next((p for p in response.points if p.decision_id == "web.design_style"), None)
         assert design_item is not None
@@ -156,7 +164,7 @@ class TestVagueAndHedgeTerms:
     def test_hedge_term_makes_hypothetical(self):
         """Hedge terms like 'maybe' make modality hypothetical."""
         text = "Maybe we need a website"
-        response = analyse_full(text, "test-session", now=fixed_now)
+        response = analyse_full(text, "test-session", domain="web", now=fixed_now)
 
         deliverable_item = next((p for p in response.points if p.decision_id == "core.deliverable"), None)
         assert deliverable_item is not None
@@ -226,7 +234,7 @@ class TestTrustGate:
             note="Test"
         )
 
-        result = apply_trust_gate(masked, [item])
+        result = apply_trust_gate(masked, [item], VAGUE_TERMS)
         assert len(result.items) == 1
         assert result.items[0].verification_status == "Missing"
         assert result.items[0].exact_text_span is None
@@ -252,7 +260,7 @@ class TestTrustGate:
             note="Test"
         )
 
-        result = apply_trust_gate(masked, [item])
+        result = apply_trust_gate(masked, [item], VAGUE_TERMS)
         assert result.items[0].verification_status == "Unclear"
 
     def test_confirmed_capped_by_modality(self):
@@ -275,7 +283,7 @@ class TestTrustGate:
             note="Test"
         )
 
-        result = apply_trust_gate(masked, [item])
+        result = apply_trust_gate(masked, [item], VAGUE_TERMS)
         assert result.items[0].verification_status == "Unclear"
 
 

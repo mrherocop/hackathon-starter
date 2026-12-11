@@ -82,7 +82,7 @@ async def ai_preview(
     kb = load_kb(payload.domain)
 
     # Step 3: Run engine (rules-only) to get questions
-    response = engine_analyse(masked_text, payload.domain, kb["decisions"])
+    response = engine_analyse(masked_text, payload.domain, kb)
 
     # Build AIEnhanceRequest
     missing_ids = [q.decision_id for q in response.questions if q.source == "rules"]
@@ -139,11 +139,10 @@ async def analyse_request(
     # Step 3: Load knowledge base
     kb = load_kb(payload.domain)
 
-    # Step 4: Run engine (rules-only)
-    response = engine_analyse(masked_text, payload.domain, kb["decisions"])
+    # Step 4: Run engine (rules-only) - pass full KB dict
+    response = engine_analyse(masked_text, payload.domain, kb)
 
-    # Override masked_text and redactions with our computed values
-    response.masked_text = masked_text
+    # Add redactions to response (engine returns empty redactions since masked_text already has them)
     response.redactions = redactions
 
     # Step 5: AI enhancement (only if opted in AND configured)

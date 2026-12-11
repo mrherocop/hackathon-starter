@@ -92,5 +92,88 @@
     ],
     "question": "Should the mobile app include iOS/Android builds, app store submission, push notifications, offline sync, deep linking, biometrics, analytics, ASO, beta testing, and certificate management?",
     "domain": null
+  },
+  {
+    "trigger": "login",
+    "implications": [
+      "User registration",
+      "Password reset",
+      "Email verification",
+      "Session management",
+      "Auth UI"
+    ],
+    "question": "Login implies auth system - do you need registration, password reset, email verification?",
+    "domain": null
+  },
+  {
+    "trigger": "signup",
+    "implications": [
+      "User registration",
+      "Email verification",
+      "Welcome flow",
+      "Onboarding"
+    ],
+    "question": "Signup implies registration flow - need email verification, welcome emails, onboarding?",
+    "domain": null
+  },
+  {
+    "trigger": "payment",
+    "implications": [
+      "Payment gateway integration",
+      "PCI compliance",
+      "Refund handling",
+      "Invoice generation",
+      "Webhooks"
+    ],
+    "question": "Payments imply gateway setup, PCI compliance, refunds, invoices, webhooks - confirm scope?",
+    "domain": null
+  },
+  {
+    "trigger": "cart",
+    "implications": [
+      "Shopping cart",
+      "Checkout flow",
+      "Inventory management",
+      "Order confirmation",
+      "Email notifications"
+    ],
+    "question": "Cart implies checkout, inventory, order emails - confirm all needed?",
+    "domain": null
+  },
+  {
+    "trigger": "admin",
+    "implications": [
+      "Admin dashboard",
+      "Role-based access",
+      "CRUD operations",
+      "Audit logs",
+      "User management"
+    ],
+    "question": "Admin panel implies dashboard, RBAC, CRUD, audit logs, user management - confirm?",
+    "domain": null
+  },
+  {
+    "trigger": "chat",
+    "implications": [
+      "Real-time messaging",
+      "Message history",
+      "Notifications",
+      "File sharing",
+      "Moderation tools"
+    ],
+    "question": "Chat implies real-time infra, history, notifications, file sharing, moderation - confirm?",
+    "domain": null
+  },
+  {
+    "trigger": "notification",
+    "implications": [
+      "Push notifications",
+      "Email notifications",
+      "In-app notification center",
+      "Preferences management",
+      "Delivery tracking"
+    ],
+    "question": "Notifications imply push, email, in-app center, preferences, tracking - confirm?",
+    "domain": null
   }
 ]
