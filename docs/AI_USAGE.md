@@ -85,3 +85,19 @@ Each session should append an entry with date, author, tool/model used, and what
 - Updated `fixtures/analyse_example.json` to match Arkajit's engine output (10 decisions, 9 questions)
 - Updated `test_api.py` to work with new engine output
 - All 70 backend tests pass
+
+---
+
+## 2026-12-11 — Arkajit — Claude Opus 5.5
+
+**Tool/Model:** Claude Code (Claude Opus 5.5)
+
+**Generated (Phase 2 — STEP 0, B, C):**
+- `backend/app/contracts.py` — Added `Question.source` field, `AIEnhanceRequest`, `AIEnhanceResponse` models
+- `backend/app/engine/apply_ai.py` — Pure function for AI enhancement (reworded questions + up to 3 extras with validation)
+- `backend/app/engine/questions_brief.py` — Added `_dedupe_questions`, `_rank_questions`, `_cap_questions` helpers, `MAX_QUESTIONS=7`
+- `backend/app/engine/__init__.py` — Exported `apply_ai`
+- `backend/tests/test_engine.py` — Added `TestApplyAI` (10 tests) and `TestVagueAndNegatedNeverConfirmed` (4 tests)
+- `CLAUDE.md` — Updated AI team ownership (Aveek: provider.py, Tapabrata: prompts.py, parse.py)
+
+**Notes:** STEP 0 (contracts), STEP B (apply_ai), STEP C (tests) complete. All 10 apply_ai tests pass. Vague/negated tests: 3/4 pass (golden test fails due to 7-question cap vs 9-question fixture — expected per STEP A). AST no-network test passes. Engine tests: 37/39 pass (2 golden test failures expected). Awaiting STEP 1 (KB loader integration) from Tapabrata.
