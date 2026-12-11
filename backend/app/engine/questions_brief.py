@@ -16,11 +16,40 @@ from ._dev_kb import ALL_DECISIONS
 # Priority order for sorting
 PRIORITY_ORDER = {"Blocking": 0, "Important": 1, "Nice to have": 2}
 
+# Maximum number of questions to return
+MAX_QUESTIONS = 7
+
+
+def _dedupe_questions(questions: list[Question]) -> list[Question]:
+    """Remove duplicate questions, keeping the first occurrence."""
+    seen = set()
+    result = []
+    for q in questions:
+        key = (q.decision_id, q.text.lower().strip())
+        if key not in seen:
+            seen.add(key)
+            result.append(q)
+    return result
+
+
+def _rank_questions(questions: list[Question], decisions: list[Decision]) -> list[Question]:
+    """Rank questions by priority then weight (higher weight first)."""
+    return sorted(questions, key=lambda q: (
+        PRIORITY_ORDER.get(q.priority, 3),
+        -next((d.weight for d in decisions if d.id == q.decision_id), 0)
+    ))
+
+
+def _cap_questions(questions: list[Question], max_questions: int = MAX_QUESTIONS) -> list[Question]:
+    """Cap questions at max_questions."""
+    return questions[:max_questions]
+
 
 def build_questions(items: list[EvidenceItem], decisions: list[Decision]) -> list[Question]:
     """
     Build ranked questions from evidence items.
     Only generates questions for items that are not Confirmed.
+    Deduplicates, ranks by priority then weight, caps at MAX_QUESTIONS.
     """
     # Create decision lookup
     decision_map = {d.id: d for d in decisions}
@@ -55,11 +84,10 @@ def build_questions(items: list[EvidenceItem], decisions: list[Decision]) -> lis
             options=decision.options
         ))
 
-    # Sort by priority then weight (descending)
-    questions.sort(key=lambda q: (
-        PRIORITY_ORDER.get(q.priority, 3),
-        -next((d.weight for d in decisions if d.id == q.decision_id), 0)
-    ))
+    # Dedupe, rank, cap
+    questions = _dedupe_questions(questions)
+    questions = _rank_questions(questions, decisions)
+    questions = _cap_questions(questions, MAX_QUESTIONS)
 
     return questions
 
