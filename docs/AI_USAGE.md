@@ -113,3 +113,28 @@ Each session should append an entry with date, author, tool/model used, and what
 - Updated `fixtures/analyse_example.json` to match Arkajit's engine output (10 decisions, 9 questions)
 - Updated `test_api.py` to work with new engine output
 - All 70 backend tests pass
+
+---
+
+## 2026-12-11 — Aniket — Claude Opus 5.5
+
+**Tool/Model:** Claude Code (Claude Opus 5.5)
+
+**Generated (Phase 2 Frontend):**
+- `frontend/index.html` — Added AI toggle, status line, Clear My Data button, AI Preview modal, improved hidden scope panel with note
+- `frontend/css/main.css` — Added AI toggle styles, status badges (engine, warning, AI), modal styles, clickable word styles, redaction highlight styles, hidden scope note styling
+- `frontend/js/main.js` — Complete Phase 2 implementation:
+  - Live API default with `?mock=1` fallback
+  - IndexedDB persistence (save/load/clear latest analysis)
+  - AI toggle (OFF by default) opening AI Preview modal
+  - AI Preview modal calls `/api/ai-preview` (falls back to `frontend/mock/ai_preview_example.json`)
+  - "Send to AI Provider" button calls `/api/analyse` with `ai_opt_in=true`
+  - "AI-suggested" badge on questions with `source === "ai"`
+  - Status line showing `meta.engine` and `meta.warnings` (e.g., "AI unavailable: rules only")
+  - Clickable capitalised words in masked text to redact with `[REDACTED]`
+  - "Clear My Data" wipes IndexedDB
+  - textContent only, keyboard accessible, aria-live announcements
+  - Error handling for server down, 422, AI warning states
+- `frontend/mock/ai_preview_example.json` — Local fixture for AI preview UI development (TODO: switch to `/api/ai-preview` when Aveek's endpoint lands)
+
+**Notes:** All code follows non-negotiable rules: no network imports in engine, textContent only in UI, masked_text offsets correct, AI OFF by default, hidden scope never in brief checklist, spans use exact offsets.
