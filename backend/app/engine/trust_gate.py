@@ -97,6 +97,22 @@ def apply_trust_gate(masked_text: str, items: list[EvidenceItem]) -> TrustGateRe
         new_note = item.note
         confidence = item.confidence
 
+        # Check vague/hedge terms near span for ALL items with spans (not just Confirmed)
+        if item.exact_text_span is not None:
+            vague_terms = find_vague_terms_near_span(masked_text, item.exact_text_span, decision_id=item.decision_id)
+            if vague_terms:
+                vague_descs = [f"'{vt.term}' ({vt.kind})" for vt in vague_terms]
+                # Add to warnings
+                warnings.append(f"[{item.decision_id}] Vague/hedge terms nearby: {', '.join(vague_descs)}")
+                # If currently Confirmed, cap at Unclear
+                if item.verification_status == "Confirmed":
+                    new_status = "Unclear"
+                    confidence = min(confidence, 0.6)
+                    new_modality = "ambiguous"
+                    note_parts = [item.note] if item.note else []
+                    note_parts.append(f"Vague/hedge terms nearby: {', '.join(vague_descs)} - capped at Unclear")
+                    new_note = "; ".join(note_parts)
+
         if item.verification_status == "Confirmed":
             # Check negation
             if item.negation_status:
@@ -113,19 +129,6 @@ def apply_trust_gate(masked_text: str, items: list[EvidenceItem]) -> TrustGateRe
                 note_parts = [item.note] if item.note else []
                 note_parts.append(f"Modality '{item.modality}' not required - capped at Unclear")
                 new_note = "; ".join(note_parts)
-
-            # Check vague/hedge terms near span
-            elif item.exact_text_span is not None:
-                vague_terms = find_vague_terms_near_span(masked_text, item.exact_text_span, decision_id=item.decision_id)
-                if vague_terms:
-                    new_status = "Unclear"
-                    confidence = min(confidence, 0.6)
-                    # Set modality to ambiguous if vague term found
-                    new_modality = "ambiguous"
-                    note_parts = [item.note] if item.note else []
-                    vague_descs = [f"'{vt.term}' ({vt.kind})" for vt in vague_terms]
-                    note_parts.append(f"Vague/hedge terms nearby: {', '.join(vague_descs)} - capped at Unclear")
-                    new_note = "; ".join(note_parts)
 
         result_items.append(EvidenceItem(
             decision_id=item.decision_id,
