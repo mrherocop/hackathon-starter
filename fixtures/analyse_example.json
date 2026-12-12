@@ -133,6 +133,19 @@
       "timestamp": "2026-01-15T10:00:00Z",
       "previous_values": [],
       "note": "Not mentioned in request"
+    },
+    {
+      "decision_id": "core.scope_boundary",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
     }
   ],
   "hidden_scope": [
@@ -211,6 +224,13 @@
       "priority": "Nice to have",
       "reason": "Asked because tech stack was not mentioned in the request.",
       "options": ["React/Next.js", "Vue/Nuxt", "Vanilla JS", "WordPress", "Webflow", "No preference"]
+    },
+    {
+      "decision_id": "core.scope_boundary",
+      "text": "What is explicitly NOT included in this project?",
+      "priority": "Important",
+      "reason": "Asked because 'Scope Boundary' was not mentioned in the request.",
+      "options": ["Hosting/setup", "Domain registration", "Ongoing maintenance", "Content writing", "SEO", "Marketing", "Analytics setup", "Training", "Source files", "Nothing excluded"]
     }
   ],
   "brief": {
@@ -224,7 +244,8 @@
       {"decision_id": "core.budget", "label": "Budget", "value": "To be confirmed", "status": "Missing"},
       {"decision_id": "core.revisions", "label": "Revisions", "value": "To be confirmed", "status": "Missing"},
       {"decision_id": "core.definition_of_done", "label": "Definition of Done", "value": "To be confirmed", "status": "Missing"},
-      {"decision_id": "web.tech_stack", "label": "Tech Stack", "value": "To be confirmed", "status": "Missing"}
+      {"decision_id": "web.tech_stack", "label": "Tech Stack", "value": "To be confirmed", "status": "Missing"},
+      {"decision_id": "core.scope_boundary", "label": "Scope Boundary", "value": "To be confirmed", "status": "Missing"}
     ],
     "checklist": ["Deliverable: website"]
   },
