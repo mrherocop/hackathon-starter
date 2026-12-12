@@ -138,3 +138,110 @@ Each session should append an entry with date, author, tool/model used, and what
 - `frontend/mock/ai_preview_example.json` — Local fixture for AI preview UI development (TODO: switch to `/api/ai-preview` when Aveek's endpoint lands)
 
 **Notes:** All code follows non-negotiable rules: no network imports in engine, textContent only in UI, masked_text offsets correct, AI OFF by default, hidden scope never in brief checklist, spans use exact offsets.
+
+---
+
+## 2026-12-12 — Aniket — Claude Opus 5.5
+
+**Tool/Model:** Claude Code (Claude Opus 5.5)
+
+**Generated (Frontend Enhancements):**
+- `frontend/index.html` — Added "Try a Sample" button, tabbed interface (Points, Needs Confirmation, Questions, Brief), two-panel layout (masked text left, tabs right), Copy Questions / Copy Brief / Download .md buttons
+- `frontend/css/main.css` — Added tab navigation styles, results layout (grid), editable brief field styles, "user edit" badge, highlighted span styles, N/A dismiss button styles, responsive adjustments for tabbed layout
+- `frontend/js/main.js` — Enhanced Phase 2 implementation:
+  - Tab navigation with keyboard accessibility and aria attributes
+  - "Try a Sample" button loads example request text
+  - Bi-directional highlighting: click point row → highlights exact_text_span in masked text; masked text clickable words for redaction
+  - Copy Questions / Copy Brief / Download .md buttons with clipboard API
+  - Editable brief fields (contenteditable) for non-Confirmed items with "user edit" badge
+  - N/A dismiss button on each question with visual feedback
+  - All text inserted via textContent only, no innerHTML
+  - Keyboard accessible, aria-live announcements
+
+**Notes:** All code follows non-negotiable rules: no network imports in engine, textContent only in UI, masked_text offsets correct, AI OFF by default, hidden scope never in brief checklist, spans use exact offsets. All 70 backend tests pass.
+
+---
+
+## 2026-12-12 — Aniket — Claude Opus 5.5
+
+**Tool/Model:** Claude Code (Claude Opus 5.5)
+
+**Generated (Backend AI Modules):**
+- `backend/app/ai/prompts.py` — New file: `build_messages()` with SYSTEM_PROMPT enforcing JSON-only output, exact EvidenceItem field names, span-required evidence, no hallucination rules. `build_user_prompt()` formats masked_text, decisions, vague_terms, hidden_triggers, and current_items for AI context.
+- `backend/app/ai/parse.py` — New file: `parse_ai_json()` with JSON extraction (handles markdown code blocks), schema validation against EvidenceItem contract, span verification against masked_text, vague/hedge term capping (mirrors trust_gate), negation/modality capping. `AIParseError` for failures.
+- `backend/app/ai/provider.py` — Replaced temporary fakes with real implementations:
+  - New `apply_ai()` function: loads KB for domain, builds messages via prompts.py, calls AI provider (OpenAI-compatible), parses via parse.py, applies trust_gate to AI suggestions
+  - Kept legacy `enhance()` for backwards compatibility with Question-based API
+  - Circuit breaker, config, client management unchanged
+
+**Notes:** All 70 backend tests pass. AI OFF by default (no network imports in engine). Trust gate applied to AI suggestions same as rules engine.
+
+---
+
+## 2026-12-12 — Aniket — Claude Opus 5.5
+
+**Tool/Model:** Claude Code (Claude Opus 5.5)
+
+**Generated (AI Engine Integration):**
+- `backend/app/engine/ai_enhance.py` — New file: `merge_ai_suggestions()` applies trust gate to AI suggestions then merges with rules results (Confirmed rules wins, AI Confirmed wins when rules not Confirmed, merge Unclear by confidence). `build_ai_enhance_request()` builds AIEnhanceRequest from rules context. `merge_unclear_items()` merges two Unclear/Missing items.
+- `backend/app/engine/__init__.py` — Exported new functions.
+- `backend/app/contracts.py` — Added `domain` to `AIEnhanceRequest`, `ai_latency_ms` and `ai_model` to `Meta`, updated `AIEnhanceResponse` to use `suggestions` (EvidenceItem list) + `model`/`latency_ms`/`truncated`.
+- `backend/app/api.py` — Wired real AI enhancement:
+  - `/api/analyse`: when `ai_opt_in=true`, calls `apply_ai()`, merges via `merge_ai_suggestions()`, rebuilds questions/brief, updates meta with engine="rules+ai", ai_latency_ms, ai_model
+  - `/api/ai-preview`: now makes real AI call via `apply_ai()`, returns suggestions + model + latency
+- `backend/app/ai/provider.py` — Updated legacy `enhance()` to return new `AIEnhanceResponse` format.
+
+**Notes:** All 70 backend tests pass. AI OFF by default. Pure engine function for merging (no network). Trust gate applied to AI suggestions before merge.
+
+---
+
+## 2026-12-12 — Aniket — Claude Opus 5.5
+
+**Tool/Model:** Claude Code (Claude Opus 5.5)
+
+**Generated (Client Reply Merge):**
+- `backend/app/engine/merge.py` — New file: `parse_client_reply()` runs silence analysis on client reply, merges with previous evidence items (reply takes precedence when it has evidence). `build_merge_response()` rebuilds questions and brief from merged items. Added `run_silence_analysis_with_kb()` to silence.py for explicit KB-based analysis.
+- `backend/app/engine/silence.py` — Added `run_silence_analysis_with_kb()` function.
+- `backend/app/engine/__init__.py` — Exported new merge functions.
+- `backend/app/contracts.py` — Updated `MergeRequest` (reply_text, domain, previous_points, questions) and `MergeResponse` (merged_points, updated_questions, brief, answered_count, total_questions). Added "reply" to Source type.
+- `backend/app/api.py` — Implemented `/api/merge` endpoint: masks reply, parses via `parse_client_reply()`, returns merged points, updated questions, brief, and answer counts.
+- `backend/tests/test_merge.py` — New test file with 5 tests covering: Missing→Confirmed updates, unaddressed item preservation, Confirmed item updates, negation handling, and response building.
+
+**Notes:** All 75 backend tests pass (70 original + 5 merge). Pure engine function for merge (no network). Trust gate applied to merged items.
+
+---
+
+## 2026-12-12 — Aniket — Claude Opus 5.5
+
+**Tool/Model:** Claude Code (Claude Opus 5.5)
+
+**Generated (Frontend Merge Flow & Brief Enhancements):**
+- `frontend/js/merge.js` — New file: `MergeUI` class handles client reply input, submit, loading states, error/success messaging. Calls `/api/merge` with reply_text, domain, previous_points, questions. Updates app state with merged results.
+- `frontend/js/brief-actions.js` — New file: `BriefActions` class handles Copy Brief, Download Brief (as Markdown), and inline editing of brief fields. Click-to-edit on editable fields (non-Confirmed), saves on Enter/blur with "user edit" badge. Toast notifications for all actions.
+- `frontend/js/tone-selector.js` — New file: `ToneSelector` class provides Professional/Friendly/Direct tone formatting for brief display. Dropdown in brief toolbar. Professional = formal/structured; Friendly = conversational/warm; Direct = concise/minimal. Formats both field labels and values per tone.
+- `frontend/index.html` — Added merge section (client reply textarea, merge button, error/success messages), brief toolbar with tone selector dropdown, copy/download buttons. Toast container for notifications.
+- `frontend/css/main.css` — Added styles for merge section, brief toolbar, tone selector, edit input, user-edit badge, toast notifications.
+- `frontend/js/main.js` — Integrated new modules:
+  - Imports MergeUI, BriefActions, ToneSelector as ES modules
+  - Initializes all three on DOMContentLoaded
+  - Shares appState between modules for merge, brief, and tone
+  - Updates renderBrief to use tone selector for label/value formatting
+  - Shows merge section after successful analysis
+  - callMergeAPI for mock and real API modes
+
+**Notes:** All code follows non-negotiable rules: textContent only (no innerHTML), masked_text offsets correct, AI OFF by default, hidden scope never in brief checklist, spans use exact offsets. All 75 backend tests pass.
+
+---
+
+## 2026-12-12 — Aniket — Claude Opus 5.5
+
+**Tool/Model:** Claude Code (Claude Opus 5.5)
+
+**Fixed (Golden Fixture Consistency):**
+- `fixtures/analyse_example.json` — Added missing `core.scope_boundary` point and question to fix internal inconsistency:
+  - Points array: was 10 items (missing `core.scope_boundary`), now 11 (7 universal + 4 web)
+  - Questions array: was 9 items (missing `core.scope_boundary`), now 10
+  - Brief fields: already had 11 items including `core.scope_boundary`
+- Root cause: Fixture created when `core.scope_boundary` was missing from `_dev_kb.py` UNIVERSAL_DECISIONS; decision was added back but fixture wasn't updated
+
+**Verified:** All 102 backend tests pass (101 original + 1 golden example)
