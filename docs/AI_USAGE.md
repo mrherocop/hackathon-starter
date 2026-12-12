@@ -245,3 +245,26 @@ Each session should append an entry with date, author, tool/model used, and what
 - Root cause: Fixture created when `core.scope_boundary` was missing from `_dev_kb.py` UNIVERSAL_DECISIONS; decision was added back but fixture wasn't updated
 
 **Verified:** All 102 backend tests pass (101 original + 1 golden example)
+
+---
+
+## 2026-12-12 — Aniket — Claude Opus 5.5
+
+**Tool/Model:** Claude Code (Claude Opus 5.5)
+
+**Final Integration & Polish:**
+- Fixed import issues in `backend/app/api.py` (relative imports → absolute imports for module compatibility)
+- Updated `scripts/demo.sh` with required `session_id` field for all demo requests
+- Full stack verification:
+  - Backend: 102/102 tests pass
+  - Demo script: 4/4 sections complete (Web SaaS, Merge, Ecommerce, Hinglish, AI enhancement)
+  - Frontend: Serves on port 3000, connects to backend on port 8000
+  - All domains work: web, ecommerce, Hinglish with vague term detection
+  - AI enhancement wired (opt-in, graceful fallback to rules-only when no API key)
+  - Client reply merge: extracts evidence, updates points, rebuilds questions/brief
+  - Tone selector: Professional/Friendly/Direct reformats brief display
+  - Brief actions: Copy, Download (.md), inline edit with "user edit" badge
+- Fixed merge endpoint import error (backend.privacy.masker → absolute import)
+- Fixed AI enhancement import error (backend.engine.questions_brief → absolute import)
+
+**Ready for hackathon demo.**
