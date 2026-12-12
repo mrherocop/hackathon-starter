@@ -85,6 +85,18 @@ UNIVERSAL_DECISIONS = [
         activates_on=[],
         options=["Deployed to production", "Code delivered", "Staging approved", "Client sign-off"]
     ),
+    Decision(
+        id="core.scope_boundary",
+        label="Scope Boundary",
+        tier="universal",
+        domain=None,
+        keywords=["not include", "exclude", "out of scope", "don't need", "don't want", "without", "except", "besides", "only"],
+        question="What is explicitly NOT included in this project?",
+        priority="Important",
+        weight=6,
+        activates_on=[],
+        options=["Hosting/setup", "Domain registration", "Ongoing maintenance", "Content writing", "SEO", "Marketing", "Analytics setup", "Training", "Source files", "Nothing excluded"]
+    ),
 ]
 
 # Web domain decisions
@@ -213,7 +225,56 @@ VAGUE_TERMS = [
         options=[]
     ),
     VagueTerm(
-        term="probably",
+        term="thoda",
+        kind="vague",
+        decision_id=None,
+        explanation="Hinglish vague quantifier - 'a little', 'somewhat' - caps nearby decisions at Unclear",
+        options=[]
+    ),
+    VagueTerm(
+        term="zaroori",
+        kind="vague",
+        decision_id=None,
+        explanation="Hinglish vague necessity - 'necessary', 'needed' - needs specifics",
+        options=[]
+    ),
+    VagueTerm(
+        term="kaafi",
+        kind="vague",
+        decision_id=None,
+        explanation="Hinglish vague quantifier - 'enough', 'quite' - relative term, needs specifics",
+        options=[]
+    ),
+    VagueTerm(
+        term="bahut",
+        kind="vague",
+        decision_id=None,
+        explanation="Hinglish vague intensifier - 'very', 'much' - relative term, needs specifics",
+        options=[]
+    ),
+    VagueTerm(
+        term="kam",
+        kind="vague",
+        decision_id=None,
+        explanation="Hinglish vague quantifier - 'less', 'few' - relative term, needs specifics",
+        options=[]
+    ),
+    VagueTerm(
+        term="zyada",
+        kind="vague",
+        decision_id=None,
+        explanation="Hinglish vague quantifier - 'more', 'many' - relative term, needs specifics",
+        options=[]
+    ),
+    VagueTerm(
+        term="chahiye",
+        kind="hedge",
+        decision_id=None,
+        explanation="Hinglish hedge - 'should', 'need' - expresses preference not requirement",
+        options=[]
+    ),
+    VagueTerm(
+        term="maybe",
         kind="hedge",
         decision_id=None,
         explanation="Hedge word - makes modality hypothetical",
@@ -331,18 +392,72 @@ HIDDEN_TRIGGERS = [
     ),
 ]
 
+# Ecommerce domain decisions
+ECOMMERCE_DECISIONS = [
+    Decision(
+        id="payments",
+        label="Payments",
+        tier="domain",
+        domain="ecommerce",
+        keywords=["store", "shop", "sell", "cart", "checkout", "payment", "payments", "gateway"],
+        question="How should customers pay for products?",
+        priority="Blocking",
+        weight=9,
+        activates_on=["store", "shop", "sell", "cart", "checkout", "payment", "payments", "gateway", "ecommerce", "online store"],
+        options=["Credit card", "PayPal", "Stripe", "Razorpay", "COD", "Other"]
+    ),
+    Decision(
+        id="shipping",
+        label="Shipping",
+        tier="domain",
+        domain="ecommerce",
+        keywords=["store", "shop", "sell", "cart", "delivery", "shipping", "fulfillment"],
+        question="How should shipping be handled?",
+        priority="Blocking",
+        weight=8,
+        activates_on=["store", "shop", "sell", "cart", "delivery", "shipping", "ecommerce", "online store"],
+        options=["Free shipping", "Flat rate", "Calculated shipping", "Other"]
+    ),
+    Decision(
+        id="returns",
+        label="Returns",
+        tier="domain",
+        domain="ecommerce",
+        keywords=["store", "shop", "sell", "cart", "return", "refund", "exchange"],
+        question="What is the return policy?",
+        priority="Important",
+        weight=7,
+        activates_on=["store", "shop", "sell", "cart", "return", "refund", "ecommerce", "online store"],
+        options=["30-day return policy", "14-day return policy", "No returns", "Other"]
+    ),
+    Decision(
+        id="product_count",
+        label="Product Count",
+        tier="domain",
+        domain="ecommerce",
+        keywords=["store", "shop", "sell", "product", "catalog", "sku", "variant"],
+        question="How many products will be sold?",
+        priority="Important",
+        weight=6,
+        activates_on=["store", "shop", "sell", "product", "catalog", "ecommerce", "online store"],
+        options=["1-10 products", "11-50 products", "51-100 products", "100+ products"]
+    ),
+]
+
 # Combine all decisions
-ALL_DECISIONS = UNIVERSAL_DECISIONS + WEB_DECISIONS
+ALL_DECISIONS = UNIVERSAL_DECISIONS + WEB_DECISIONS + ECOMMERCE_DECISIONS
 
 # Domain packs
 DOMAIN_PACKS = {
     "web": WEB_DECISIONS,
+    "ecommerce": ECOMMERCE_DECISIONS,
 }
 
 # Export all for easy import
 __all__ = [
     "UNIVERSAL_DECISIONS",
     "WEB_DECISIONS",
+    "ECOMMERCE_DECISIONS",
     "ALL_DECISIONS",
     "DOMAIN_PACKS",
     "VAGUE_TERMS",

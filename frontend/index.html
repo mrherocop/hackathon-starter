@@ -12,6 +12,7 @@
             <h1 class="logo">BriefReady</h1>
             <p class="tagline">Turn vague requests into clear briefs</p>
             <div class="header-actions">
+                <button id="try-sample-btn" class="btn btn-secondary btn-sm" aria-label="Load a sample request">Try a Sample</button>
                 <label class="ai-toggle" id="ai-toggle-label">
                     <input type="checkbox" id="ai-toggle">
                     <span class="ai-toggle-slider"></span>
@@ -52,54 +53,118 @@
                     <button id="new-analysis-btn" class="btn btn-secondary">New Analysis</button>
                 </div>
 
-                <!-- Masked Text Preview with clickable words -->
-                <details class="masked-text-details">
-                    <summary>Masked Text (PII removed) <span class="hint">Click capitalised words to redact</span></summary>
-                    <pre id="masked-text" class="masked-text" tabindex="0" role="textbox" aria-label="Masked request text with redacted PII"></pre>
-                </details>
+                <!-- Tab Navigation -->
+                <nav class="tab-nav" id="tab-nav" aria-label="Results tabs">
+                    <button class="tab-btn active" data-tab="points" aria-selected="true">Points</button>
+                    <button class="tab-btn" data-tab="hidden-scope" aria-selected="false">Needs Confirmation</button>
+                    <button class="tab-btn" data-tab="questions" aria-selected="false">Questions</button>
+                    <button class="tab-btn" data-tab="brief" aria-selected="false">Brief</button>
+                </nav>
 
-                <!-- Points Table -->
-                <div class="card">
-                    <h3>Extracted Points</h3>
-                    <div class="table-wrapper">
-                        <table id="points-table" class="points-table">
-                            <thead>
-                                <tr>
-                                    <th>Decision</th>
-                                    <th>Status</th>
-                                    <th>Value</th>
-                                    <th>Source Text</th>
-                                    <th>Note</th>
-                                </tr>
-                            </thead>
-                            <tbody></tbody>
-                        </table>
-                    </div>
-                </div>
+                <div class="results-layout">
+                    <!-- Left Panel: Masked Text -->
+                    <aside class="panel panel-left">
+                        <details class="masked-text-details">
+                            <summary>Masked Text (PII removed) <span class="hint">Click words to redact; click point to highlight</span></summary>
+                            <pre id="masked-text" class="masked-text" tabindex="0" role="textbox" aria-label="Masked request text with redacted PII"></pre>
+                        </details>
+                    </aside>
 
-                <!-- Hidden Scope (Needs Confirmation) -->
-                <div class="card hidden-scope-card hidden" id="hidden-scope-card">
-                    <h3>Needs Confirmation (Hidden Scope)</h3>
-                    <p class="hidden-scope-note">These are implied work items detected from your request. They are <strong>not requirements</strong> — each needs your confirmation before being added to the brief.</p>
-                    <ul id="hidden-scope-list" class="hidden-scope-list"></ul>
-                </div>
+                    <!-- Right Panel: Tab Panels -->
+                    <div class="panel panel-right">
+                        <!-- Points Tab -->
+                        <div class="tab-panel active" id="tab-points" role="tabpanel" aria-labelledby="tab-points-label">
+                            <h3 id="tab-points-label">Extracted Points</h3>
+                            <div class="table-wrapper">
+                                <table id="points-table" class="points-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Decision</th>
+                                            <th>Status</th>
+                                            <th>Value</th>
+                                            <th>Source Text</th>
+                                            <th>Note</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
 
-                <!-- Questions -->
-                <div class="card">
-                    <div class="card-header">
-                        <h3>Questions for Client</h3>
-                        <span class="question-count" id="question-count" aria-live="polite"></span>
-                    </div>
-                    <ol id="questions-list" class="questions-list"></ol>
-                </div>
+                        <!-- Hidden Scope Tab -->
+                        <div class="tab-panel" id="tab-hidden-scope" role="tabpanel" aria-labelledby="tab-hidden-scope-label" hidden>
+                            <h3 id="tab-hidden-scope-label">Needs Confirmation (Hidden Scope)</h3>
+                            <p class="hidden-scope-note">These are implied work items detected from your request. They are <strong>not requirements</strong> — each needs your confirmation before being added to the brief.</p>
+                            <ul id="hidden-scope-list" class="hidden-scope-list"></ul>
+                        </div>
 
-                <!-- Brief -->
-                <div class="card brief-card">
-                    <h3>Draft Brief</h3>
-                    <dl id="brief-fields" class="brief-fields"></dl>
-                    <div class="checklist" id="checklist">
-                        <h4>Confirmed Checklist</h4>
-                        <ul id="checklist-items"></ul>
+                        <!-- Questions Tab -->
+                        <div class="tab-panel" id="tab-questions" role="tabpanel" aria-labelledby="tab-questions-label" hidden>
+                            <div class="card-header">
+                                <h3>Questions for Client</h3>
+                                <div class="questions-actions">
+                                    <span class="question-count" id="question-count" aria-live="polite"></span>
+                                    <button id="copy-questions-btn" class="btn btn-secondary btn-sm" aria-label="Copy all questions to clipboard">Copy Questions</button>
+                                </div>
+                            </div>
+                            <ol id="questions-list" class="questions-list"></ol>
+                        </div>
+
+                        <!-- Brief Tab -->
+                        <div class="tab-panel" id="tab-brief" role="tabpanel" aria-labelledby="tab-brief-label" hidden>
+                            <div class="card-header section-header">
+                                <h3>Draft Brief</h3>
+                                <div class="brief-toolbar">
+                                    <select id="tone-selector" class="select" aria-label="Brief tone">
+                                        <option value="professional">Professional</option>
+                                        <option value="friendly">Friendly</option>
+                                        <option value="direct">Direct</option>
+                                    </select>
+                                    <button id="copy-brief-btn" class="btn btn-secondary btn-sm" aria-label="Copy brief to clipboard">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                        </svg>
+                                        Copy
+                                    </button>
+                                    <button id="download-brief-btn" class="btn btn-secondary btn-sm" aria-label="Download brief as Markdown">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                            <polyline points="7 10 12 15 17 10"></polyline>
+                                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                                        </svg>
+                                        Download
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="brief-fields" class="brief-fields"></div>
+                            <div class="checklist" id="checklist">
+                                <h4>Confirmed Checklist</h4>
+                                <ul id="checklist-items"></ul>
+                            </div>
+                        </div>
+
+                        <!-- Merge Section -->
+                        <section id="merge-section" class="card" aria-labelledby="merge-heading" hidden>
+                            <h2 id="merge-heading">Client Reply</h2>
+                            <p class="muted">Paste the client's reply to update the brief</p>
+
+                            <div class="form-group">
+                                <textarea
+                                    id="client-reply"
+                                    rows="4"
+                                    placeholder="Client: Actually, the budget is $15k-$20k and we need it in 2 months..."
+                                    aria-label="Client reply text"
+                                ></textarea>
+                            </div>
+
+                            <div class="form-actions">
+                                <button id="merge-submit" class="btn btn-primary">Merge Reply</button>
+                                <span id="merge-error" class="error hidden" aria-live="polite"></span>
+                                <span id="merge-success" class="success hidden" aria-live="polite"></span>
+                            </div>
+                        </section>
+
                     </div>
                 </div>
             </section>
@@ -138,6 +203,9 @@
             </footer>
         </div>
     </dialog>
+
+    <!-- Toast for notifications -->
+    <div id="toast" class="toast hidden" aria-live="polite"></div>
 
     <footer class="footer">
         <div class="container">

@@ -16,7 +16,7 @@ from typing import Optional
 from ..contracts import (
     Decision, EvidenceItem, Span, Status, Modality, Source, VagueTerm, PreviousValue
 )
-from ._dev_kb import ALL_DECISIONS, DOMAIN_PACKS, VAGUE_TERMS
+from ._dev_kb import ALL_DECISIONS, DOMAIN_PACKS, VAGUE_TERMS, UNIVERSAL_DECISIONS
 from .extractors import extract_all, ExtractedSpan
 from .negation_modality import analyze_negation_modality
 
@@ -52,14 +52,14 @@ def find_keyword_spans(text: str, keywords: list[str]) -> list[Span]:
     return deduped
 
 
-def find_vague_terms_near_span(text: str, span: Span, window: int = 50, decision_id: str | None = None) -> list[VagueTerm]:
+def find_vague_terms_near_span(text: str, span: Span, vague_terms: list[VagueTerm], window: int = 50, decision_id: str | None = None) -> list[VagueTerm]:
     """Find vague/hedge terms near a span that are relevant to the given decision_id."""
     start = max(0, span.start - window)
     end = min(len(text), span.end + window)
     window_text = text[start:end].lower()
 
     found = []
-    for vt in VAGUE_TERMS:
+    for vt in vague_terms:
         pattern = r'\b' + re.escape(vt.term.lower()) + r'\b'
         if re.search(pattern, window_text):
             # Only include if decision_id matches or is None (generic)
@@ -72,7 +72,8 @@ def build_evidence_for_decision(
     masked_text: str,
     decision: Decision,
     extracted_spans: list[ExtractedSpan],
-    now: str
+    now: str,
+    vague_terms: list[VagueTerm]
 ) -> EvidenceItem:
     """
     Build an EvidenceItem for a single decision.
@@ -84,14 +85,19 @@ def build_evidence_for_decision(
     # Try to find extractor spans for this decision
     extractor_spans = [es for es in extracted_spans if es.decision_id == decision.id]
 
-    # Combine spans, preferring extractors (more specific)
+    # Combine spans, preferring extractors (more specific) over keywords
     # Wrap keyword spans in a simple object with .span and .value for uniform handling
     class KeywordWrapper:
         def __init__(self, span: Span):
             self.span = span
             self.value = span.text
 
-    all_spans = extractor_spans + [KeywordWrapper(s) for s in keyword_spans]
+    # If we have extractors, use them exclusively (they're more specific)
+    if extractor_spans:
+        all_spans = extractor_spans
+    else:
+        all_spans = [KeywordWrapper(s) for s in keyword_spans]
+
     # Deduplicate by position
     all_spans.sort(key=lambda es: es.span.start)
     unique_spans = []
@@ -109,23 +115,23 @@ def build_evidence_for_decision(
         neg_mod = analyze_negation_modality(masked_text, span)
 
         # Check for vague/hedge terms near the span
-        vague_terms = find_vague_terms_near_span(masked_text, span, decision_id=decision.id)
+        vague_terms_near = find_vague_terms_near_span(masked_text, span, vague_terms, decision_id=decision.id)
         vague_note = None
         modality = neg_mod.modality
-        if vague_terms:
-            vague_descs = [f"'{vt.term}' ({vt.kind})" for vt in vague_terms]
+        if vague_terms_near:
+            vague_descs = [f"'{vt.term}' ({vt.kind})" for vt in vague_terms_near]
             vague_note = f"Vague/hedge terms nearby: {', '.join(vague_descs)}"
             # Vague terms cap modality to ambiguous
             if modality == "none":
                 modality = "ambiguous"
 
-        # Core decisions (universal tier) with explicit keyword matches are implicitly required
+        # Core decisions (universal tier) with any match (keyword or extractor) are implicitly required
         is_core_decision = decision.tier == "universal"
-        is_keyword_match = primary in ([KeywordWrapper(s) for s in find_keyword_spans(masked_text, decision.keywords)] if 'KeywordWrapper' in dir() else [])
-        # Actually, check if primary came from keyword_spans (not extractor)
+        # Check if primary came from keyword_spans (not extractor)
         is_from_keyword = hasattr(primary, 'span') and not hasattr(primary, 'extractor_type')
+        is_from_extractor = hasattr(primary, 'extractor_type')
 
-        if is_core_decision and is_from_keyword and modality == "none":
+        if is_core_decision and (is_from_keyword or is_from_extractor) and modality == "none":
             modality = "required"
 
         # Determine initial status
@@ -133,7 +139,7 @@ def build_evidence_for_decision(
             status: Status = "Unclear"
         elif modality == "hypothetical":
             status = "Unclear"
-        elif modality == "ambiguous" or vague_terms:
+        elif modality == "ambiguous" or vague_terms_near:
             status = "Unclear"
         elif modality == "required" and not neg_mod.negation_status:
             status = "Confirmed"
@@ -180,22 +186,31 @@ def build_evidence_for_decision(
 
 
 def detect_domains(masked_text: str) -> list[str]:
-    """Detect domains from text based on activate_on keywords."""
+    """Detect domains from text based on activate_on keywords and keywords."""
     detected = set()
     text_lower = masked_text.lower()
 
     for decision in ALL_DECISIONS:
         if decision.tier == "domain" and decision.domain:
+            # Check activates_on first (explicit domain triggers)
             for trigger in decision.activates_on:
                 if re.search(r'\b' + re.escape(trigger) + r'\b', text_lower):
                     detected.add(decision.domain)
+                    break  # Found a trigger, no need to check more
+
+            # If not detected yet, check keywords as fallback
+            if decision.domain not in detected:
+                for kw in decision.keywords:
+                    if re.search(r'\b' + re.escape(kw) + r'\b', text_lower):
+                        detected.add(decision.domain)
+                        break
 
     return sorted(detected)
 
 
 def get_active_decisions(domain: Optional[str]) -> list[Decision]:
     """Get all decisions active for the given domain (or all if None)."""
-    decisions = list(ALL_DECISIONS)  # Universal decisions always included
+    decisions = list(UNIVERSAL_DECISIONS)  # Universal decisions always included
     if domain and domain in DOMAIN_PACKS:
         decisions.extend(DOMAIN_PACKS[domain])
     return decisions
@@ -214,7 +229,26 @@ def run_silence_analysis(
 
     items = []
     for decision in active_decisions:
-        item = build_evidence_for_decision(masked_text, decision, extracted_spans, now)
+        item = build_evidence_for_decision(masked_text, decision, extracted_spans, now, VAGUE_TERMS)
+        items.append(item)
+
+    return items
+
+
+def run_silence_analysis_with_kb(
+    masked_text: str,
+    decisions: list[Decision],
+    vague_terms: list[VagueTerm],
+    now: str
+) -> list[EvidenceItem]:
+    """
+    Run silence analysis with explicit decisions and vague terms (for merge).
+    """
+    extracted_spans = extract_all(masked_text)
+
+    items = []
+    for decision in decisions:
+        item = build_evidence_for_decision(masked_text, decision, extracted_spans, now, vague_terms)
         items.append(item)
 
     return items

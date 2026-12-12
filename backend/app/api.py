@@ -21,10 +21,12 @@ from backend.app.contracts import (
     Question,
 )
 from backend.app.engine import analyse as engine_analyse
+from backend.app.engine.ai_enhance import merge_ai_suggestions, build_ai_enhance_request
+from backend.app.engine.merge import parse_client_reply, build_merge_response
 from backend.app.kb import load_kb
 from backend.app.privacy import mask, cache_get, cache_set
 from backend.app.rate_limiter import rate_limit_dependency
-from backend.app.ai import enhance, is_ai_available, AIProviderError
+from backend.app.ai.provider import apply_ai
 
 # Configure logging to NOT log request bodies
 logging.basicConfig(
@@ -52,15 +54,15 @@ async def health_check() -> dict[str, str]:
     return {"status": "ok", "service": "briefready"}
 
 
-@router.post("/api/ai-preview", response_model=AIEnhanceRequest)
+@router.post("/api/ai-preview")
 async def ai_preview(
     request: Request,
     payload: AnalyseRequest,
     _rate_limit: Annotated[None, Depends(rate_limit_dependency)],
-) -> AIEnhanceRequest:
+):
     """
-    Preview the exact AIEnhanceRequest that would be sent to the AI provider.
-    No network call is made. Useful for debugging and testing.
+    Preview AI suggestions without merging - for UI preview modal.
+    Makes actual AI call if configured, otherwise returns empty suggestions.
     """
     # Input validation: empty text
     if not payload.text or not payload.text.strip():
@@ -76,27 +78,26 @@ async def ai_preview(
         )
 
     # Step 1: Mask PII
-    masked_text, _ = mask(payload.text)
+    masked_text, redactions = mask(payload.text)
 
     # Step 2: Load knowledge base
     kb = load_kb(payload.domain)
 
-    # Step 3: Run engine (rules-only) to get questions
+    # Step 3: Run engine (rules-only) to get current items
     response = engine_analyse(masked_text, payload.domain, kb["decisions"])
 
-    # Build AIEnhanceRequest
-    missing_ids = [q.decision_id for q in response.questions if q.source == "rules"]
-    # Also include decisions that have no questions (truly missing)
-    all_decision_ids = {d.id for d in kb["decisions"]}
-    asked_ids = {q.decision_id for q in response.questions}
-    missing_ids.extend(list(all_decision_ids - asked_ids))
+    # Build AI request
+    ai_request = build_ai_enhance_request(masked_text, payload.domain, response.points)
 
-    return AIEnhanceRequest(
-        masked_text=masked_text,
-        questions=response.questions,
-        missing_decision_ids=list(set(missing_ids)),
-        tone="neutral",
-    )
+    # Call AI (will return empty if not configured)
+    ai_response = await apply_ai(ai_request, masked_text, response.points)
+
+    return {
+        "suggestions": [s.model_dump() for s in ai_response.suggestions],
+        "model": ai_response.model,
+        "latency_ms": ai_response.latency_ms,
+        "truncated": ai_response.truncated,
+    }
 
 
 @router.post("/api/analyse", response_model=AnalyseResponse)
@@ -146,39 +147,36 @@ async def analyse_request(
     response.masked_text = masked_text
     response.redactions = redactions
 
-    # Step 5: AI enhancement (only if opted in AND configured)
-    if payload.ai_opt_in and is_ai_available():
-        try:
-            # Build AI enhance request
-            missing_ids = [q.decision_id for q in response.questions if q.source == "rules"]
-            all_decision_ids = {d.id for d in kb["decisions"]}
-            asked_ids = {q.decision_id for q in response.questions}
-            missing_ids.extend(list(all_decision_ids - asked_ids))
+    # Step 5: AI enhancement (if opted in)
+    if payload.ai_opt_in:
+        from backend.app.ai.provider import AIProviderError
 
-            ai_req = AIEnhanceRequest(
-                masked_text=masked_text,
-                questions=response.questions,
-                missing_decision_ids=list(set(missing_ids)),
-                tone="neutral",
-            )
+        # Build AI request
+        ai_request = build_ai_enhance_request(masked_text, payload.domain, response.points, response.questions)
 
-            # Call AI provider (one retry is handled inside enhance)
-            ai_resp = await enhance(ai_req)
+        # Call real AI
+        ai_response = await apply_ai(ai_request, masked_text, response.points)
 
-            # Apply AI enhancements
-            from backend.app.ai.provider import apply_ai
-            response = apply_ai(response, ai_resp)
+        # Merge AI suggestions with rules results
+        kb = load_kb(payload.domain)
+        merged_points = merge_ai_suggestions(
+            rules_items=response.points,
+            ai_suggestions=ai_response.suggestions,
+            masked_text=masked_text,
+            vague_terms=kb["vague_terms"]
+        )
+        response.points = merged_points
 
-        except AIProviderError as e:
-            # AI failed - return rules-only with warning
-            logger.warning(f"AI enhancement failed: {e}")
-            response.meta.warnings.append("AI unavailable: rules only")
-            response.meta.engine = "rules"
-        except Exception as e:
-            # Any other error - return rules-only with warning
-            logger.warning(f"AI enhancement unexpected error: {e}")
-            response.meta.warnings.append("AI unavailable: rules only")
-            response.meta.engine = "rules"
+        # Rebuild questions and brief from merged points
+        from backend.app.engine.questions_brief import build_questions, build_brief
+        kb = load_kb(payload.domain)
+        response.questions = build_questions(merged_points, kb["decisions"])
+        response.brief = build_brief(merged_points, kb["decisions"])
+
+        # Update meta
+        response.meta.engine = "rules+ai"
+        response.meta.ai_latency_ms = ai_response.latency_ms
+        response.meta.ai_model = ai_response.model
 
     # Step 6: Cache response (includes ai_opt_in in key)
     cache_set(payload.session_id, masked_text, response, payload.ai_opt_in)
@@ -199,19 +197,42 @@ async def merge_reply(
     _rate_limit: Annotated[None, Depends(rate_limit_dependency)],
 ) -> MergeResponse:
     """
-    Merge a client reply into the analysis.
+    Merge a client's reply into the analysis.
 
-    Phase 2 implementation - currently returns a placeholder response.
+    Takes the previous analysis questions + client's free-text reply,
+    extracts new evidence, updates points, rebuilds questions and brief.
     """
-    # TODO: Implement merge logic in Phase 2
-    # For now, return a minimal valid response
-    from datetime import datetime, timezone
-    from backend.app.contracts import EvidenceItem, Question, Brief, BriefField, Meta, ChangeLogEntry
+    from backend.app.privacy.masker import mask as mask_text
 
-    return MergeResponse(
-        points=payload.points,
-        change_log=[],
-        questions=[],
-        brief=Brief(fields=[], checklist=[]),
-        meta=Meta(engine="rules", warnings=["Merge endpoint not yet implemented (Phase 2)"]),
+    # Input validation: empty reply text
+    if not payload.reply_text or not payload.reply_text.strip():
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Reply text cannot be empty",
+        )
+
+    # Load KB for domain context
+    kb = load_kb(payload.domain)
+
+    # Mask reply text
+    masked_reply, reply_redactions = mask_text(payload.reply_text)
+
+    # Parse and merge
+    merged_items = parse_client_reply(
+        reply_text=payload.reply_text,
+        questions=payload.questions,
+        decisions=kb["decisions"],
+        vague_terms=kb["vague_terms"],
+        previous_items=payload.previous_points
     )
+
+    # Build response
+    response = build_merge_response(
+        merged_items=merged_items,
+        decisions=kb["decisions"],
+        original_questions=payload.questions,
+        reply_text=payload.reply_text,
+        masked_reply=masked_reply
+    )
+
+    return response

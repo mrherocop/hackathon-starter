@@ -94,5 +94,17 @@
     "weight": 6,
     "activates_on": ["website", "web app", "launch", "live", "production"],
     "options": ["Vercel", "Netlify", "AWS/Amplify", "Firebase Hosting", "GitHub Pages", "Traditional cPanel/VPS", "Client's existing server", "Not decided yet", "Freelancer chooses"]
+  },
+  {
+    "id": "web.tech_stack",
+    "label": "Tech Stack",
+    "tier": "domain",
+    "domain": "web",
+    "keywords": ["tech", "stack", "framework", "react", "vue", "angular", "next", "nuxt", "svelte", "html", "css", "javascript", "typescript", "wordpress", "webflow", "shopify", "backend", "node", "python", "django", "fastapi", "go", "rust", "database", "postgres", "mysql", "mongo", "firebase", "supabase", "vercel", "netlify"],
+    "question": "Any technology preferences or constraints?",
+    "priority": "Nice to have",
+    "weight": 5,
+    "activates_on": ["website", "web app", "landing page", "web", "site", "homepage"],
+    "options": ["React/Next.js", "Vue/Nuxt", "Vanilla JS", "WordPress", "Webflow", "No preference"]
   }
 ]

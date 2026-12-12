@@ -21,7 +21,7 @@ def load_decisions(domain: str | None = None) -> list[Decision]:
 
     Args:
         domain: Optional domain filter ("web", "ecommerce", "design", "writing")
-                If None, loads all domains including universal.
+                If None, loads only universal decisions (no domain-specific).
 
     Returns:
         List of Decision objects
@@ -36,7 +36,7 @@ def load_decisions(domain: str | None = None) -> list[Decision]:
             for item in data:
                 decisions.append(Decision(**item))
 
-    # Load domain-specific decisions
+    # Load domain-specific decisions (only if domain specified)
     if domain:
         domain_path = KB_DIR / f"{domain}_decisions.json"
         if domain_path.exists():
@@ -44,14 +44,6 @@ def load_decisions(domain: str | None = None) -> list[Decision]:
                 data = json.load(f)
                 for item in data:
                     decisions.append(Decision(**item))
-    else:
-        # Load all domain files
-        for domain_file in KB_DIR.glob("*_decisions.json"):
-            if domain_file.name != "universal_decisions.json":
-                with open(domain_file, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    for item in data:
-                        decisions.append(Decision(**item))
 
     return decisions
 
@@ -87,7 +79,7 @@ def load_hidden_triggers(domain: str | None = None) -> list[HiddenTrigger]:
             for item in data:
                 triggers.append(HiddenTrigger(**item))
 
-    # Load domain-specific triggers
+    # Load domain-specific triggers (only if domain specified)
     if domain:
         domain_path = KB_DIR / f"{domain}_hidden.json"
         if domain_path.exists():
@@ -95,13 +87,6 @@ def load_hidden_triggers(domain: str | None = None) -> list[HiddenTrigger]:
                 data = json.load(f)
                 for item in data:
                     triggers.append(HiddenTrigger(**item))
-    else:
-        for domain_file in KB_DIR.glob("*_hidden.json"):
-            if domain_file.name != "universal_hidden.json":
-                with open(domain_file, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    for item in data:
-                        triggers.append(HiddenTrigger(**item))
 
     return triggers
 

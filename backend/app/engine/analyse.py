@@ -93,8 +93,21 @@ def analyse(
     if domain and domain not in detected_domains:
         detected_domains.append(domain)
 
-    # Run silence analysis (core evidence detection)
-    items = run_silence_analysis(masked_text, domain, timestamp)
+    # Always run universal decisions (no domain)
+    all_items = run_silence_analysis(masked_text, None, timestamp)
+
+    # Run silence analysis for each detected domain
+    for dom in detected_domains:
+        items = run_silence_analysis(masked_text, dom, timestamp)
+        all_items.extend(items)
+
+    # Deduplicate by decision_id (keep first occurrence)
+    seen = set()
+    items = []
+    for item in all_items:
+        if item.decision_id not in seen:
+            seen.add(item.decision_id)
+            items.append(item)
 
     # Apply trust gate (span verification, status capping)
     trust_result = apply_trust_gate(masked_text, items)
