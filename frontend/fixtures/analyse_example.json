@@ -1,0 +1,616 @@
+{
+  "input": "Build a modern website quickly.",
+  "masked_text": "Build a modern website quickly.",
+  "redactions": [],
+  "detected_domains": [
+    "web"
+  ],
+  "points": [
+    {
+      "decision_id": "core.deliverable",
+      "exact_text_span": {
+        "text": "Build",
+        "start": 0,
+        "end": 5,
+        "origin": "request"
+      },
+      "extracted_value": "Build",
+      "negation_status": false,
+      "modality": "required",
+      "verification_status": "Confirmed",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Found via keyword"
+    },
+    {
+      "decision_id": "core.deadline",
+      "exact_text_span": {
+        "text": "quickly",
+        "start": 23,
+        "end": 30,
+        "origin": "request"
+      },
+      "extracted_value": "quickly",
+      "negation_status": false,
+      "modality": "ambiguous",
+      "verification_status": "Unclear",
+      "confidence": 0.8,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Vague/hedge terms nearby: 'quickly' (vague)"
+    },
+    {
+      "decision_id": "core.budget",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
+    },
+    {
+      "decision_id": "core.revisions",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
+    },
+    {
+      "decision_id": "core.content_owner",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
+    },
+    {
+      "decision_id": "core.definition_of_done",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
+    },
+    {
+      "decision_id": "core.scope_boundary",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
+    },
+    {
+      "decision_id": "web.page_count",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
+    },
+    {
+      "decision_id": "web.features",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
+    },
+    {
+      "decision_id": "web.design_style",
+      "exact_text_span": {
+        "text": "modern",
+        "start": 8,
+        "end": 14,
+        "origin": "request"
+      },
+      "extracted_value": "modern",
+      "negation_status": false,
+      "modality": "ambiguous",
+      "verification_status": "Unclear",
+      "confidence": 0.8,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Vague/hedge terms nearby: 'modern' (vague)"
+    },
+    {
+      "decision_id": "web.responsive",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
+    },
+    {
+      "decision_id": "web.accessibility",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
+    },
+    {
+      "decision_id": "web.seo",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
+    },
+    {
+      "decision_id": "web.analytics",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
+    },
+    {
+      "decision_id": "web.hosting",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
+    },
+    {
+      "decision_id": "web.tech_stack",
+      "exact_text_span": null,
+      "extracted_value": null,
+      "negation_status": false,
+      "modality": "none",
+      "verification_status": "Missing",
+      "confidence": 1.0,
+      "source": "rules",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "previous_values": [],
+      "note": "Not mentioned in request"
+    }
+  ],
+  "hidden_scope": [
+    {
+      "trigger_span": {
+        "text": "website",
+        "start": 15,
+        "end": 22,
+        "origin": "request"
+      },
+      "implications": [
+        "Responsive design for mobile/tablet/desktop",
+        "Cross-browser testing (Chrome, Firefox, Safari, Edge)",
+        "Basic SEO setup (meta tags, sitemap, robots.txt)",
+        "Analytics tracking (GA4 or privacy-friendly alternative)",
+        "SSL certificate and HTTPS enforcement",
+        "Favicon and touch icons",
+        "404 page and basic error handling",
+        "Performance optimization (minification, compression, caching)"
+      ],
+      "status": "Needs confirmation",
+      "question": "Should the website include responsive design, cross-browser testing, basic SEO, analytics, SSL, favicons, error pages, and performance optimization?"
+    }
+  ],
+  "questions": [
+    {
+      "decision_id": "core.deadline",
+      "text": "When is the target completion date?",
+      "priority": "Blocking",
+      "reason": "Asked because 'Deadline' ('quickly') is vague - we need specifics.",
+      "options": [
+        "ASAP",
+        "1 week",
+        "2 weeks",
+        "1 month",
+        "2-3 months",
+        "3+ months",
+        "Flexible",
+        "Specific date"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "web.features",
+      "text": "What features and functionality should the site have?",
+      "priority": "Blocking",
+      "reason": "Asked because 'Features & Functionality' was not mentioned in the request.",
+      "options": [
+        "Contact form",
+        "User authentication",
+        "Admin dashboard",
+        "CMS/Blog",
+        "E-commerce/Shop",
+        "Payment integration",
+        "Search & filtering",
+        "Booking/Calendar",
+        "Real-time chat",
+        "Notifications",
+        "API/Integrations",
+        "Multi-language",
+        "User accounts",
+        "File upload",
+        "Not sure yet"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "core.content_owner",
+      "text": "Who provides text, images, logo, and other assets?",
+      "priority": "Blocking",
+      "reason": "Asked because 'Content Owner' was not mentioned in the request.",
+      "options": [
+        "Client provides everything",
+        "Freelancer creates everything",
+        "Client provides text, freelancer sources images",
+        "Freelancer writes copy, client provides images",
+        "Mixed/Unclear"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "web.page_count",
+      "text": "How many pages/screens are needed?",
+      "priority": "Blocking",
+      "reason": "Asked because 'Page Count' was not mentioned in the request.",
+      "options": [
+        "1 (landing page)",
+        "2-5 pages",
+        "6-10 pages",
+        "11-20 pages",
+        "20+ pages",
+        "Not sure"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "core.budget",
+      "text": "What is the budget range for this project?",
+      "priority": "Important",
+      "reason": "Asked because 'Budget' was not mentioned in the request.",
+      "options": [
+        "Under $500",
+        "$500-$1,000",
+        "$1,000-$3,000",
+        "$3,000-$5,000",
+        "$5,000-$10,000",
+        "$10,000-$25,000",
+        "$25,000+",
+        "Prefer not to say"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "core.definition_of_done",
+      "text": "What does 'done' look like? What are the acceptance criteria?",
+      "priority": "Important",
+      "reason": "Asked because 'Definition of Done' was not mentioned in the request.",
+      "options": [
+        "Client approves design",
+        "All pages functional",
+        "Deployed to production",
+        "Tests pass",
+        "Documentation provided",
+        "Source files handed over",
+        "Not defined yet"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "core.revisions",
+      "text": "How many revision rounds are included?",
+      "priority": "Important",
+      "reason": "Asked because 'Revision Limit' was not mentioned in the request.",
+      "options": [
+        "1 round",
+        "2 rounds",
+        "3 rounds",
+        "Unlimited",
+        "As needed",
+        "Not specified"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "web.design_style",
+      "text": "What design style or visual direction do you prefer?",
+      "priority": "Important",
+      "reason": "Asked because 'Design Style' ('modern') is vague - we need specifics.",
+      "options": [
+        "Modern & clean",
+        "Minimal",
+        "Bold & colorful",
+        "Dark mode",
+        "Professional/Corporate",
+        "Creative/Playful",
+        "Elegant/Luxury",
+        "Brutalist",
+        "Material Design",
+        "Match existing brand",
+        "No preference"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "core.scope_boundary",
+      "text": "What is explicitly NOT included in this project?",
+      "priority": "Important",
+      "reason": "Asked because 'Scope Boundary' was not mentioned in the request.",
+      "options": [
+        "Hosting/setup",
+        "Domain registration",
+        "Ongoing maintenance",
+        "Content writing",
+        "SEO",
+        "Marketing",
+        "Analytics setup",
+        "Training",
+        "Source files",
+        "Nothing excluded"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "web.responsive",
+      "text": "Which device breakpoints must be supported?",
+      "priority": "Important",
+      "reason": "Asked because 'Responsive Breakpoints' was not mentioned in the request.",
+      "options": [
+        "Mobile only",
+        "Mobile + Desktop",
+        "Mobile + Tablet + Desktop",
+        "Custom breakpoints",
+        "Standard (320/768/1024/1440)"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "web.hosting",
+      "text": "Where and how should the site be hosted?",
+      "priority": "Important",
+      "reason": "Asked because 'Hosting & Deployment' was not mentioned in the request.",
+      "options": [
+        "Vercel",
+        "Netlify",
+        "AWS/Amplify",
+        "Firebase Hosting",
+        "GitHub Pages",
+        "Traditional cPanel/VPS",
+        "Client's existing server",
+        "Not decided yet",
+        "Freelancer chooses"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "web.seo",
+      "text": "What SEO features are needed?",
+      "priority": "Nice to have",
+      "reason": "Asked because 'SEO Requirements' was not mentioned in the request.",
+      "options": [
+        "Meta tags only",
+        "Meta + sitemap + robots.txt",
+        "Full technical SEO (schema, structured data, Core Web Vitals)",
+        "Content SEO guidance",
+        "Not needed"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "web.tech_stack",
+      "text": "Any technology preferences or constraints?",
+      "priority": "Nice to have",
+      "reason": "Asked because 'Tech Stack' was not mentioned in the request.",
+      "options": [
+        "React/Next.js",
+        "Vue/Nuxt",
+        "Vanilla JS",
+        "WordPress",
+        "Webflow",
+        "No preference"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "web.accessibility",
+      "text": "What accessibility compliance level is required?",
+      "priority": "Nice to have",
+      "reason": "Asked because 'Accessibility Level' was not mentioned in the request.",
+      "options": [
+        "WCAG 2.1 AA",
+        "WCAG 2.1 AAA",
+        "Section 508",
+        "Basic semantic HTML",
+        "No specific requirement"
+      ],
+      "source": "rules"
+    },
+    {
+      "decision_id": "web.analytics",
+      "text": "What analytics and tracking should be set up?",
+      "priority": "Nice to have",
+      "reason": "Asked because 'Analytics & Tracking' was not mentioned in the request.",
+      "options": [
+        "Google Analytics (GA4)",
+        "Google Tag Manager",
+        "Facebook/Meta Pixel",
+        "Custom events/funnels",
+        "Privacy-friendly (Plausible, Fathom)",
+        "None needed"
+      ],
+      "source": "rules"
+    }
+  ],
+  "brief": {
+    "fields": [
+      {
+        "decision_id": "core.deliverable",
+        "label": "Deliverable",
+        "value": "Build",
+        "status": "Confirmed"
+      },
+      {
+        "decision_id": "core.deadline",
+        "label": "Deadline",
+        "value": "To be confirmed",
+        "status": "Unclear"
+      },
+      {
+        "decision_id": "core.budget",
+        "label": "Budget",
+        "value": "To be confirmed",
+        "status": "Missing"
+      },
+      {
+        "decision_id": "core.revisions",
+        "label": "Revision Limit",
+        "value": "To be confirmed",
+        "status": "Missing"
+      },
+      {
+        "decision_id": "core.content_owner",
+        "label": "Content Owner",
+        "value": "To be confirmed",
+        "status": "Missing"
+      },
+      {
+        "decision_id": "core.definition_of_done",
+        "label": "Definition of Done",
+        "value": "To be confirmed",
+        "status": "Missing"
+      },
+      {
+        "decision_id": "core.scope_boundary",
+        "label": "Scope Boundary",
+        "value": "To be confirmed",
+        "status": "Missing"
+      },
+      {
+        "decision_id": "web.page_count",
+        "label": "Page Count",
+        "value": "To be confirmed",
+        "status": "Missing"
+      },
+      {
+        "decision_id": "web.features",
+        "label": "Features & Functionality",
+        "value": "To be confirmed",
+        "status": "Missing"
+      },
+      {
+        "decision_id": "web.design_style",
+        "label": "Design Style",
+        "value": "To be confirmed",
+        "status": "Unclear"
+      },
+      {
+        "decision_id": "web.responsive",
+        "label": "Responsive Breakpoints",
+        "value": "To be confirmed",
+        "status": "Missing"
+      },
+      {
+        "decision_id": "web.accessibility",
+        "label": "Accessibility Level",
+        "value": "To be confirmed",
+        "status": "Missing"
+      },
+      {
+        "decision_id": "web.seo",
+        "label": "SEO Requirements",
+        "value": "To be confirmed",
+        "status": "Missing"
+      },
+      {
+        "decision_id": "web.analytics",
+        "label": "Analytics & Tracking",
+        "value": "To be confirmed",
+        "status": "Missing"
+      },
+      {
+        "decision_id": "web.hosting",
+        "label": "Hosting & Deployment",
+        "value": "To be confirmed",
+        "status": "Missing"
+      },
+      {
+        "decision_id": "web.tech_stack",
+        "label": "Tech Stack",
+        "value": "To be confirmed",
+        "status": "Missing"
+      }
+    ],
+    "checklist": [
+      "Deliverable: Build"
+    ]
+  },
+  "meta": {
+    "engine": "rules",
+    "warnings": [
+      "[core.deadline] Vague/hedge terms nearby: 'quickly' (vague)",
+      "[web.design_style] Vague/hedge terms nearby: 'modern' (vague)"
+    ],
+    "ai_latency_ms": null,
+    "ai_model": null
+  }
+}

@@ -97,15 +97,32 @@ def analyse(
     if domain and domain not in detected_domains:
         detected_domains.append(domain)
 
-    # Run silence analysis (core evidence detection)
-    items = run_silence_analysis(masked_text, domain, kb["decisions"], kb["vague_terms"], timestamp)
+    # Always run universal decisions (no domain)
+    all_items = run_silence_analysis(masked_text, None, kb["decisions"], kb["vague_terms"], timestamp)
+
+    # Run silence analysis for each detected domain
+    for dom in detected_domains:
+        dom_items = run_silence_analysis(masked_text, dom, kb["decisions"], kb["vague_terms"], timestamp)
+        all_items.extend(dom_items)
+
+    # Deduplicate by decision_id (keep first occurrence)
+    seen = set()
+    items = []
+    for item in all_items:
+        if item.decision_id not in seen:
+            seen.add(item.decision_id)
+            items.append(item)
 
     # Apply trust gate (span verification, status capping)
     trust_result = apply_trust_gate(masked_text, items, kb["vague_terms"])
     items = trust_result.items
 
-    # Find hidden scope
-    hidden_scope = find_hidden_scope(masked_text, kb["hidden_triggers"])
+    # Find hidden scope (universal triggers + triggers for active/detected domains)
+    active_triggers = [
+        t for t in kb["hidden_triggers"]
+        if t.domain is None or t.domain in detected_domains
+    ]
+    hidden_scope = find_hidden_scope(masked_text, active_triggers)
 
     # Build questions
     questions = build_questions(items, kb["decisions"])
@@ -147,7 +164,7 @@ def analyse_full(
 
     # Load KB (import here to avoid circular)
     from ..kb import load_kb
-    kb = load_kb(domain)
+    kb = load_kb(domain, include_all_domains=(domain is None))
 
     # Run analysis
     response = analyse(masked_text, domain, kb, now)

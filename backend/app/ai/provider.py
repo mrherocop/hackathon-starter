@@ -20,66 +20,13 @@ from dataclasses import dataclass
 import httpx
 
 from backend.app.contracts import AIEnhanceRequest, AIEnhanceResponse, Question
+from .prompts import build_messages
+from .parse import parse_ai_json, AIParseError
+from ..engine.trust_gate import apply_trust_gate
+from ..contracts import EvidenceItem
+from ..kb import load_kb
 
 logger = logging.getLogger(__name__)
-
-# ============================================================
-# TEMPORARY FAKES (delete once real implementations land)
-# Owners: Tapabrata (prompts.py, parse.py), Arkajit (engine apply_ai)
-# ============================================================
-
-
-def build_messages(req: AIEnhanceRequest) -> list[dict[str, str]]:
-    """
-    TEMPORARY FAKE: Build messages for AI provider.
-    Replace with: from backend.app.ai.prompts import build_messages
-    """
-    system = (
-        "You are a helpful assistant that improves client-facing questions. "
-        "Given the masked request text and existing questions, you may:\n"
-        "1. Reword existing questions for clarity (same decision_id, source='ai')\n"
-        "2. Add up to 3 new questions for gaps (source='ai')\n\n"
-        "Return ONLY valid JSON matching the AIEnhanceResponse schema."
-    )
-    user = (
-        f"Masked request:\n{req.masked_text}\n\n"
-        f"Existing questions ({len(req.questions)}):\n"
-        + "\n".join(f"- {q.decision_id}: {q.text} (priority: {q.priority})" for q in req.questions)
-        + f"\n\nMissing decision IDs: {req.missing_decision_ids}"
-        + f"\n\nTone: {req.tone}"
-    )
-    return [
-        {"role": "system", "content": system},
-        {"role": "user", "content": user},
-    ]
-
-
-def parse_ai_json(raw: str) -> AIEnhanceResponse:
-    """
-    TEMPORARY FAKE: Parse AI response JSON.
-    Replace with: from backend.app.ai.parse import parse_ai_json
-    """
-    data = json.loads(raw)
-    # Validate structure
-    return AIEnhanceResponse(
-        reworded=[Question(**q) for q in data.get("reworded", [])],
-        extra=[Question(**q) for q in data.get("extra", [])],
-    )
-
-
-def apply_ai(response, ai: AIEnhanceResponse):
-    """
-    TEMPORARY FAKE: Apply AI enhancements to rules response.
-    Replace with: from backend.app.engine import apply_ai
-    """
-    # Simple merge: replace reworded questions by decision_id, append extra
-    existing = {q.decision_id: q for q in response.questions}
-    for q in ai.reworded:
-        existing[q.decision_id] = q
-    response.questions = list(existing.values()) + ai.extra
-    # Update meta
-    response.meta.engine = "rules+ai"
-    return response
 
 
 # ============================================================
@@ -154,7 +101,7 @@ def get_config() -> ProviderConfig:
 
 
 # ============================================================
-# AI PROVIDER
+# AI PROVIDER - Real implementation using prompts.py and parse.py
 # ============================================================
 
 
@@ -163,9 +110,106 @@ class AIProviderError(Exception):
     pass
 
 
+def get_client():
+    """Get configured httpx client for AI calls."""
+    cfg = get_config()
+    if not cfg.is_configured():
+        return None
+    return httpx.AsyncClient(timeout=cfg.timeout_seconds)
+
+
+async def apply_ai(
+    request: AIEnhanceRequest,
+    masked_text: str,
+    current_items: list[EvidenceItem]
+) -> AIEnhanceResponse:
+    """
+    Apply AI enhancement with trust gate verification.
+    This is the real implementation replacing the fake.
+    """
+    import time
+    start = time.time()
+
+    # Load KB for this domain
+    kb = load_kb(request.domain)
+
+    # Build messages using prompts.py
+    messages = build_messages(
+        masked_text=masked_text,
+        decisions=kb["decisions"],
+        vague_terms=kb["vague_terms"],
+        hidden_triggers=kb["hidden_triggers"],
+        current_items=current_items
+    )
+
+    # Call AI provider (uses existing client)
+    client = get_client()
+    if not client:
+        return AIEnhanceResponse(
+            suggestions=[],
+            model="rules-only",
+            latency_ms=int((time.time() - start) * 1000),
+            truncated=False
+        )
+
+    cfg = get_config()
+    try:
+        resp = await client.post(
+            f"{cfg.base_url}/chat/completions",
+            headers={
+                "Authorization": f"Bearer {cfg.api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": cfg.model,
+                "messages": messages,
+                "temperature": 0.1,
+                "max_tokens": 2000,
+            },
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        ai_text = data["choices"][0]["message"]["content"] or "[]"
+    except Exception as e:
+        # Fallback to rules-only on any AI error
+        return AIEnhanceResponse(
+            suggestions=[],
+            model="rules-only (AI error)",
+            latency_ms=int((time.time() - start) * 1000),
+            truncated=False
+        )
+    finally:
+        await client.aclose()
+
+    # Parse and validate using parse.py
+    try:
+        suggestions = parse_ai_json(
+            ai_text,
+            masked_text,
+            kb["decisions"],
+            kb["vague_terms"]
+        )
+    except AIParseError:
+        suggestions = []
+
+    # Apply trust gate to AI suggestions (same rules as engine)
+    if suggestions:
+        trust_result = apply_trust_gate(masked_text, suggestions, kb["vague_terms"])
+        suggestions = trust_result.items
+
+    return AIEnhanceResponse(
+        suggestions=suggestions,
+        model=cfg.model,
+        latency_ms=int((time.time() - start) * 1000),
+        truncated=False
+    )
+
+
+# Keep the old enhance function for backwards compatibility
+# It works with the old Question-based schema
 async def enhance(req: AIEnhanceRequest) -> AIEnhanceResponse:
     """
-    Call the AI provider to enhance questions.
+    Call the AI provider to enhance questions (legacy Question-based API).
 
     Returns AIEnhanceResponse on success.
     Raises AIProviderError on failure (caller must handle gracefully).
@@ -177,10 +221,30 @@ async def enhance(req: AIEnhanceRequest) -> AIEnhanceResponse:
     if _circuit_breaker.is_open():
         raise AIProviderError("Circuit breaker open")
 
-    messages = build_messages(req)
+    # Convert to new format for prompts
+    from ..contracts import EvidenceItem, Span, Status, Modality, Source
+    current_items = [
+        EvidenceItem(
+            decision_id=q.decision_id,
+            exact_text_span=None,
+            extracted_value=q.text,
+            verification_status="Confirmed",
+            source="rules",
+            timestamp="",
+        )
+        for q in req.questions
+    ]
 
-    async with httpx.AsyncClient(timeout=cfg.timeout_seconds) as client:
-        try:
+    messages = build_messages(
+        masked_text=req.masked_text,
+        decisions=[],  # Legacy path - empty decisions
+        vague_terms=[],
+        hidden_triggers=[],
+        current_items=current_items
+    )
+
+    try:
+        async with httpx.AsyncClient(timeout=cfg.timeout_seconds) as client:
             resp = await client.post(
                 f"{cfg.base_url}/chat/completions",
                 headers={
@@ -197,19 +261,45 @@ async def enhance(req: AIEnhanceRequest) -> AIEnhanceResponse:
             resp.raise_for_status()
             data = resp.json()
             raw = data["choices"][0]["message"]["content"]
-            result = parse_ai_json(raw)
+            # Parse using legacy parse function
+            result = _parse_ai_json_legacy(raw)
             _circuit_breaker.record_success()
-        except httpx.TimeoutException as e:
-            _circuit_breaker.record_failure()
-            raise AIProviderError(f"AI timeout: {e}") from e
-        except httpx.HTTPStatusError as e:
-            _circuit_breaker.record_failure()
-            raise AIProviderError(f"AI HTTP error: {e.response.status_code}") from e
-        except Exception as e:
-            _circuit_breaker.record_failure()
-            raise AIProviderError(f"AI error: {e}") from e
-        else:
-            return result
+    except httpx.TimeoutException as e:
+        _circuit_breaker.record_failure()
+        raise AIProviderError(f"AI timeout: {e}") from e
+    except httpx.HTTPStatusError as e:
+        _circuit_breaker.record_failure()
+        raise AIProviderError(f"AI HTTP error: {e.response.status_code}") from e
+    except Exception as e:
+        _circuit_breaker.record_failure()
+        raise AIProviderError(f"AI error: {e}") from e
+    else:
+        return result
+
+
+def _parse_ai_json_legacy(raw: str) -> AIEnhanceResponse:
+    """Legacy parse function for Question-based response."""
+    data = json.loads(raw)
+    reworded = [Question(**q) for q in data.get("reworded", [])]
+    extra = [Question(**q) for q in data.get("extra", [])]
+    # Convert to EvidenceItem suggestions for new format
+    suggestions = []
+    for q in reworded + extra:
+        suggestions.append(EvidenceItem(
+            decision_id=q.decision_id,
+            exact_text_span=None,
+            extracted_value=q.text,
+            verification_status="Confirmed",
+            source="ai",
+            timestamp="",
+            note=f"AI suggestion: {q.reason}"
+        ))
+    return AIEnhanceResponse(
+        suggestions=suggestions,
+        model="legacy",
+        latency_ms=0,
+        truncated=False
+    )
 
 
 def is_ai_available() -> bool:

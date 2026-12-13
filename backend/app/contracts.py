@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 Status = Literal["Confirmed", "Unclear", "Missing", "Needs confirmation"]
 Modality = Literal["required", "optional", "hypothetical", "ambiguous", "none"]
-Source = Literal["original_request", "rules", "ai", "client_response", "user_edit"]
+Source = Literal["original_request", "rules", "ai", "client_response", "user_edit", "reply"]
 Priority = Literal["Blocking", "Important", "Nice to have"]
 
 
@@ -87,11 +87,14 @@ class AIEnhanceRequest(BaseModel):
     questions: list[Question]
     missing_decision_ids: list[str]
     tone: Literal["neutral", "friendly", "formal"] = "neutral"
+    domain: Optional[str] = None
 
 
 class AIEnhanceResponse(BaseModel):
-    reworded: list[Question]   # same decision_id as an existing question, new wording only
-    extra: list[Question]      # at most 3, source "ai"
+    suggestions: list[EvidenceItem]
+    model: str
+    latency_ms: int
+    truncated: bool = False
 
 
 class BriefField(BaseModel):
@@ -116,6 +119,8 @@ class Redaction(BaseModel):
 class Meta(BaseModel):
     engine: Literal["rules", "rules+ai"] = "rules"
     warnings: list[str] = []
+    ai_latency_ms: Optional[int] = None
+    ai_model: Optional[str] = None
 
 
 class AnalyseRequest(BaseModel):
@@ -147,16 +152,17 @@ class ChangeLogEntry(BaseModel):
 
 
 class MergeRequest(BaseModel):
-    session_id: str
-    masked_text: str
-    reply_text: str = Field(max_length=5000)
-    points: list[EvidenceItem]
-    ai_opt_in: bool = False
+    """Request to merge a client reply."""
+    reply_text: str = Field(..., min_length=1, max_length=10000)
+    domain: Optional[str] = None
+    previous_points: list[EvidenceItem] = Field(default_factory=list)
+    questions: list[Question] = Field(default_factory=list)
 
 
 class MergeResponse(BaseModel):
-    points: list[EvidenceItem]
-    change_log: list[ChangeLogEntry]
-    questions: list[Question]
+    """Response after merging client reply."""
+    merged_points: list[EvidenceItem]
+    updated_questions: list[Question]
     brief: Brief
-    meta: Meta
+    answered_count: int
+    total_questions: int

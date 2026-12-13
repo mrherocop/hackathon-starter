@@ -86,13 +86,19 @@ def build_evidence_for_decision(
     # Try to find extractor spans for this decision
     extractor_spans = [es for es in extracted_spans if es.decision_id == decision.id]
 
-    # Combine spans, preferring extractors (more specific)
+    # Combine spans, preferring extractors (more specific) over keywords
+    # Wrap keyword spans in a simple object with .span and .value for uniform handling
     class KeywordWrapper:
         def __init__(self, span: Span):
             self.span = span
             self.value = span.text
 
-    all_spans = extractor_spans + [KeywordWrapper(s) for s in keyword_spans]
+    # If we have extractors, use them exclusively (they're more specific)
+    if extractor_spans:
+        all_spans = extractor_spans
+    else:
+        all_spans = [KeywordWrapper(s) for s in keyword_spans]
+
     # Deduplicate by position
     all_spans.sort(key=lambda es: es.span.start)
     unique_spans = []
@@ -120,11 +126,13 @@ def build_evidence_for_decision(
             if modality == "none":
                 modality = "ambiguous"
 
-        # Core decisions (universal tier) with explicit keyword matches are implicitly required
+        # Core decisions (universal tier) with any match (keyword or extractor) are implicitly required
         is_core_decision = decision.tier == "universal"
+        # Check if primary came from keyword_spans (not extractor)
         is_from_keyword = hasattr(primary, 'span') and not hasattr(primary, 'extractor_type')
+        is_from_extractor = hasattr(primary, 'extractor_type')
 
-        if is_core_decision and is_from_keyword and modality == "none":
+        if is_core_decision and (is_from_keyword or is_from_extractor) and modality == "none":
             modality = "required"
 
         # Determine initial status
@@ -179,21 +187,30 @@ def build_evidence_for_decision(
 
 
 def detect_domains(masked_text: str, decisions: list[Decision]) -> list[str]:
-    """Detect domains from text based on activate_on keywords."""
+    """Detect domains from text based on activate_on keywords and keywords."""
     detected = set()
     text_lower = masked_text.lower()
 
     for decision in decisions:
         if decision.tier == "domain" and decision.domain:
+            # Check activates_on first (explicit domain triggers)
             for trigger in decision.activates_on:
                 if re.search(r'\b' + re.escape(trigger) + r'\b', text_lower):
                     detected.add(decision.domain)
+                    break  # Found a trigger, no need to check more
+
+            # If not detected yet, check keywords as fallback
+            if decision.domain not in detected:
+                for kw in decision.keywords:
+                    if re.search(r'\b' + re.escape(kw) + r'\b', text_lower):
+                        detected.add(decision.domain)
+                        break
 
     return sorted(detected)
 
 
 def get_active_decisions(decisions: list[Decision], domain: Optional[str]) -> list[Decision]:
-    """Get all decisions active for the given domain (or all if None)."""
+    """Get all decisions active for the given domain (or universal only if None)."""
     # Universal decisions always included
     active = [d for d in decisions if d.tier == "universal"]
     # Add domain-specific decisions
@@ -217,6 +234,25 @@ def run_silence_analysis(
 
     items = []
     for decision in active_decisions:
+        item = build_evidence_for_decision(masked_text, decision, extracted_spans, vague_terms, now)
+        items.append(item)
+
+    return items
+
+
+def run_silence_analysis_with_kb(
+    masked_text: str,
+    decisions: list[Decision],
+    vague_terms: list[VagueTerm],
+    now: str
+) -> list[EvidenceItem]:
+    """
+    Run silence analysis with explicit decisions and vague terms (for merge).
+    """
+    extracted_spans = extract_all(masked_text)
+
+    items = []
+    for decision in decisions:
         item = build_evidence_for_decision(masked_text, decision, extracted_spans, vague_terms, now)
         items.append(item)
 
