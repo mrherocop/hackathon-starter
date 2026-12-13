@@ -41,6 +41,20 @@ export class BriefActions {
         document.addEventListener("keydown", (e) => {
             if (e.key === "Escape") {
                 this.cancelEdit();
+                return;
+            }
+            if ((e.key === "Enter" || e.key === " ") && !e.target.closest(".brief-edit-input")) {
+                const editableField = e.target.closest('.brief-field[data-editable="true"]');
+                if (editableField) {
+                    e.preventDefault();
+                    this.startEdit(editableField, "value");
+                    return;
+                }
+                const editableLabel = e.target.closest(".brief-field-label[data-field]");
+                if (editableLabel) {
+                    e.preventDefault();
+                    this.startEdit(editableLabel, "label");
+                }
             }
         });
     }
@@ -97,13 +111,14 @@ export class BriefActions {
                     field.value = newText;
                     field.status = "Needs confirmation";
                 }
-                this.state.changeLog.unshift({
+                this.state.changeLog.push({
                     label: field?.label || this.fieldName,
                     oldStatus,
                     newStatus: "Edited",
                     oldValue: oldVal,
                     newValue: newText,
-                    source: "User edit",
+                    source: "user_edit",
+                    time: new Date().toLocaleTimeString(),
                 });
             } else {
                 this.state.editedBriefLabels[this.fieldName] = newText;
@@ -144,13 +159,39 @@ export class BriefActions {
             return;
         }
 
-        const text = this.formatBriefForCopy(brief);
+        const text = this.formatBriefPlainText(brief);
         try {
             await navigator.clipboard.writeText(text);
             this.toast.show("Brief copied to clipboard");
         } catch (err) {
             this.toast.show("Copy failed: " + err.message);
         }
+    }
+
+    formatBriefPlainText(brief) {
+        const generatedDate = this.state.generatedDate || new Date().toISOString().split("T")[0];
+        const lines = [
+            "PROJECT BRIEF",
+            "=============",
+            "Draft. Items marked To be confirmed were not stated by the client.",
+            `Generated: ${generatedDate}`,
+            "",
+        ];
+        for (const field of brief.fields || []) {
+            const label = this.state.editedBriefLabels[field.decision_id] || field.label;
+            const value = this.state.editedBriefFields[field.decision_id] || field.value;
+            const tag = this.state.editedBriefFields[field.decision_id] ? "edited" : field.status;
+            lines.push(`${label}: ${value} (${tag})`);
+        }
+        lines.push("", "Confirmed Checklist:");
+        if (brief.checklist && brief.checklist.length > 0) {
+            for (const item of brief.checklist) {
+                lines.push(`- ${item}`);
+            }
+        } else {
+            lines.push("- No confirmed items yet");
+        }
+        return lines.join("\n");
     }
 
     downloadBrief() {
@@ -175,7 +216,12 @@ export class BriefActions {
     }
 
     formatBriefForCopy(brief) {
-        const lines = ["# Project Brief\n"];
+        const generatedDate = this.state.generatedDate || new Date().toISOString().split("T")[0];
+        const lines = [
+            "# Project Brief\n",
+            "> Draft. Items marked To be confirmed were not stated by the client.\n",
+            `*Generated: ${generatedDate}*\n`,
+        ];
 
         for (const field of brief.fields || []) {
             const label = this.state.editedBriefLabels[field.decision_id] || field.label;

@@ -18,7 +18,7 @@
   --ink-muted:    #5b6648;
   --line:         #ccd5ae;
   --line-strong:  #7d8a5a;
-  --bronze-dark:  #b9854f;
+  --bronze-dark:  #c4905c;
 
   /* Status colours (always paired with text + icon) */
   --status-confirmed-bg:              #ccd5ae;
@@ -27,19 +27,19 @@
 
   --status-unclear-bg:                #faedcd;
   --status-unclear-text:              #6b4413;
-  --status-unclear-border:            #d4a373;
+  --status-unclear-border:            #a87643;
 
   --status-missing-bg:                #f2d3c4;
   --status-missing-text:              #7a2a14;
-  --status-missing-border:            #c98a73;
+  --status-missing-border:            #b06c55;
 
   --status-needs-confirmation-bg:     #d9e0e6;
   --status-needs-confirmation-text:   #2c4256;
-  --status-needs-confirmation-border: #8ea1b3;
+  --status-needs-confirmation-border: #718599;
 
   --status-ai-bg:                     #e6dcec;
   --status-ai-text:                   #4a2f5c;
-  --status-ai-border:                 #a68db5;
+  --status-ai-border:                 #8a6f99;
 
   /* Spacing scale */
   --space-1: 4px;
