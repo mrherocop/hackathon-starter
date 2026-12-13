@@ -239,6 +239,9 @@
                                         </div>
                                         <button id="copy-brief-btn" class="btn btn-secondary" type="button" aria-label="Copy brief to clipboard">Copy</button>
                                         <button id="download-brief-btn" class="btn btn-secondary" type="button" aria-label="Download brief as Markdown">Download</button>
+                                        <button id="export-brief-btn" class="btn btn-secondary" type="button" aria-label="Export brief (PDF, HTML)">Export</button>
+                                        <button id="share-brief-btn" class="btn btn-secondary" type="button" aria-label="Create shareable link">Share</button>
+                                        <button id="save-version-btn" class="btn btn-primary" type="button" aria-label="Save current brief as version">Save version</button>
                                     </div>
                                 </header>
 
@@ -252,6 +255,16 @@
                                 <div id="change-log-section" class="change-log hidden">
                                     <h4 class="checklist-title">Change log</h4>
                                     <ul id="change-log-list" class="change-log-list"></ul>
+                                </div>
+
+                                <!-- Round 2: Version History Panel -->
+                                <div id="version-history-section" class="version-history hidden" style="margin-top: var(--space-6, 24px);">
+                                    <h4 class="checklist-title">Version history</h4>
+                                    <div id="version-list" class="version-list" style="display: flex; flex-direction: column; gap: var(--space-3, 12px);"></div>
+                                    <div id="version-diff-panel" class="version-diff-panel hidden" style="margin-top: var(--space-4, 16px); padding: var(--space-4, 16px); background: var(--papaya-whip, #faedcd); border: 1px solid var(--line, #ccd5ae); border-radius: var(--radius-control, 8px);">
+                                        <h5 style="margin-bottom: var(--space-3, 12px);">Diff: <span id="diff-from-label"></span> → <span id="diff-to-label"></span></h5>
+                                        <div id="diff-content" style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4, 16px);"></div>
+                                    </div>
                                 </div>
                             </div>
 
@@ -320,6 +333,36 @@
                     <button id="ai-preview-cancel" class="btn btn-secondary" type="button">Cancel</button>
                     <button id="ai-preview-send" class="btn btn-primary" type="button">Send</button>
                 </footer>
+            </div>
+        </dialog>
+
+        <!-- Round 2: Command Palette -->
+        <dialog class="modal" id="command-palette" aria-labelledby="command-palette-title" aria-modal="true">
+            <div class="modal-content" style="max-width: 600px;">
+                <header class="modal-header">
+                    <h2 id="command-palette-title" class="section-title">Command Palette</h2>
+                    <kbd style="font-size: 0.75rem; padding: 2px 6px; background: var(--beige); border-radius: 4px;">⌘K</kbd>
+                </header>
+                <div class="modal-body">
+                    <div style="position: relative;">
+                        <input
+                            type="search"
+                            id="command-palette-input"
+                            class="brief-edit-input"
+                            placeholder="Type a command or search..."
+                            style="width: 100%; padding-left: 40px;"
+                            aria-label="Search commands"
+                            autocomplete="off"
+                        >
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
+                             style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-muted);">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </div>
+                    <div id="command-palette-results" style="display: flex; flex-direction: column; gap: 4px; max-height: 400px; overflow-y: auto;"></div>
+                    <div id="command-palette-hints" style="margin-top: var(--space-4, 16px); padding: var(--space-3, 12px); background: var(--papaya-whip); border-radius: var(--radius-control); font-size: var(--font-size-sm); color: var(--ink-muted);"></div>
+                </div>
             </div>
         </dialog>
 

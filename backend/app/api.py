@@ -19,6 +19,14 @@ from backend.app.contracts import (
     MergeResponse,
     AIEnhanceRequest,
     Question,
+    Version,
+    VersionListResponse,
+    DiffRequest,
+    DiffResponse,
+    ExportRequest,
+    ExportResponse,
+    ShareRequest,
+    ShareResponse,
 )
 from backend.app.engine import analyse as engine_analyse
 from backend.app.engine.ai_enhance import merge_ai_suggestions, build_ai_enhance_request
@@ -27,6 +35,14 @@ from backend.app.kb import load_kb
 from backend.app.privacy import mask, cache_get, cache_set
 from backend.app.rate_limiter import rate_limit_dependency
 from backend.app.ai.provider import apply_ai
+from backend.app.version_store import (
+    save_version,
+    get_version,
+    list_versions,
+    compute_diff,
+    export_brief,
+    create_share_link,
+)
 
 # Configure logging to NOT log request bodies
 logging.basicConfig(
@@ -185,6 +201,124 @@ async def analyse_request(
     )
 
     return response
+
+
+# --- Round 2: Versioning & Export Endpoints ---
+
+
+@router.get("/api/versions", response_model=VersionListResponse)
+async def list_versions_endpoint(
+    session_id: str,
+    _rate_limit: Annotated[None, Depends(rate_limit_dependency)],
+) -> VersionListResponse:
+    """List all saved versions for a session."""
+    return list_versions(session_id)
+
+
+@router.get("/api/versions/{version_id}")
+async def get_version_endpoint(
+    session_id: str,
+    version_id: str,
+    _rate_limit: Annotated[None, Depends(rate_limit_dependency)],
+) -> Version:
+    """Get a specific version by ID."""
+    version = get_version(session_id, version_id)
+    if not version:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Version {version_id} not found for session {session_id}",
+        )
+    return version
+
+
+@router.post("/api/versions")
+async def save_version_endpoint(
+    request: Request,
+    payload: dict,
+    _rate_limit: Annotated[None, Depends(rate_limit_dependency)],
+) -> Version:
+    """Save current analysis as a new version."""
+    session_id = payload.get("session_id")
+    if not session_id:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="session_id is required",
+        )
+
+    version = Version(
+        version_id="",
+        session_id=session_id,
+        masked_text=payload["masked_text"],
+        redactions=payload["redactions"],
+        detected_domains=payload["detected_domains"],
+        points=payload["points"],
+        hidden_scope=payload["hidden_scope"],
+        questions=payload["questions"],
+        brief=payload["brief"],
+        meta=payload["meta"],
+        version_meta=None,
+    )
+
+    label = payload.get("label")
+    source = payload.get("source", "manual")
+
+    saved = save_version(session_id, version, label=label, source=source)
+    return saved
+
+
+@router.delete("/api/versions/{version_id}")
+async def delete_version_endpoint(
+    session_id: str,
+    version_id: str,
+    _rate_limit: Annotated[None, Depends(rate_limit_dependency)],
+) -> dict:
+    """Delete a specific version."""
+    from backend.app.version_store import _version_store
+    if session_id in _version_store and version_id in _version_store[session_id]:
+        del _version_store[session_id][version_id]
+        from backend.app.version_store import _save_store
+        _save_store()
+        return {"ok": True, "version_id": version_id}
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"Version {version_id} not found for session {session_id}",
+    )
+
+
+@router.post("/api/diff", response_model=DiffResponse)
+async def diff_versions_endpoint(
+    request: Request,
+    payload: DiffRequest,
+    _rate_limit: Annotated[None, Depends(rate_limit_dependency)],
+) -> DiffResponse:
+    """Compute diff between two versions."""
+    try:
+        return compute_diff(payload)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(e),
+        )
+
+
+@router.post("/api/export", response_model=ExportResponse)
+async def export_brief_endpoint(
+    request: Request,
+    payload: ExportRequest,
+    _rate_limit: Annotated[None, Depends(rate_limit_dependency)],
+) -> ExportResponse:
+    """Export brief in specified format."""
+    return export_brief(payload)
+
+
+@router.post("/api/share", response_model=ShareResponse)
+async def share_brief_endpoint(
+    request: Request,
+    payload: ShareRequest,
+    _rate_limit: Annotated[None, Depends(rate_limit_dependency)],
+) -> ShareResponse:
+    """Create a shareable link for a brief."""
+    return create_share_link(payload)
 
 
 @router.post("/api/merge", response_model=MergeResponse)

@@ -9,6 +9,99 @@ Source = Literal["original_request", "rules", "ai", "client_response", "user_edi
 Priority = Literal["Blocking", "Important", "Nice to have"]
 
 
+# --- Round 2: Versioning & Export Models ---
+
+class VersionMeta(BaseModel):
+    """Metadata for a saved version."""
+    created_at: str
+    label: Optional[str] = None          # e.g. "After client reply #2"
+    source: Literal["manual", "auto_merge", "ai_enhanced"] = "manual"
+    points_count: int
+    confirmed_count: int
+    questions_count: int
+
+
+class Version(BaseModel):
+    """A saved snapshot of an analysis."""
+    version_id: str
+    session_id: str
+    masked_text: str
+    redactions: list[Redaction]
+    detected_domains: list[str]
+    points: list[EvidenceItem]
+    hidden_scope: list[HiddenScopeItem]
+    questions: list[Question]
+    brief: Brief
+    meta: Meta
+    version_meta: Optional[VersionMeta] = None
+
+
+class VersionListResponse(BaseModel):
+    """Response for listing versions."""
+    session_id: str
+    versions: list[Version]
+    current_version_id: Optional[str] = None
+
+
+class DiffRequest(BaseModel):
+    """Request to diff two versions."""
+    session_id: str
+    from_version_id: str
+    to_version_id: str
+
+
+class FieldDiff(BaseModel):
+    """Diff for a single brief field."""
+    decision_id: str
+    label: str
+    old_value: Optional[str] = None
+    new_value: Optional[str] = None
+    old_status: Optional[Status] = None
+    new_status: Optional[Status] = None
+    change_type: Literal["added", "removed", "modified", "unchanged"] = "unchanged"
+
+
+class DiffResponse(BaseModel):
+    """Response with diff between two versions."""
+    from_version_id: str
+    to_version_id: str
+    field_diffs: list[FieldDiff]
+    added_questions: list[Question]
+    removed_questions: list[Question]
+    added_points: list[EvidenceItem]
+    removed_points: list[EvidenceItem]
+    summary: str  # human-readable summary
+
+
+class ExportRequest(BaseModel):
+    """Request to export brief."""
+    version: Version
+    format: Literal["markdown", "pdf", "html"] = "markdown"
+    include_checklist: bool = True
+    include_changelog: bool = False
+
+
+class ExportResponse(BaseModel):
+    """Response with exported content."""
+    content: str           # markdown/html content or base64 for PDF
+    filename: str
+    content_type: str
+
+
+class ShareRequest(BaseModel):
+    """Request to create a shareable link."""
+    version: Version
+    expires_in_days: int = 7
+    allow_comments: bool = False
+
+
+class ShareResponse(BaseModel):
+    """Response with share link."""
+    share_id: str
+    url: str
+    expires_at: str
+
+
 class Span(BaseModel):
     text: str
     start: int

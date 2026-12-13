@@ -579,8 +579,40 @@ async function init() {
         }
     });
 
+    // Round 2: New event bindings
+    const exportBriefBtn = document.getElementById("export-brief-btn");
+    const shareBriefBtn = document.getElementById("share-brief-btn");
+    const saveVersionBtn = document.getElementById("save-version-btn");
+    const commandPalette = document.getElementById("command-palette");
+    const commandPaletteInput = document.getElementById("command-palette-input");
+
+    exportBriefBtn?.addEventListener("click", () => openExportModal());
+    shareBriefBtn?.addEventListener("click", () => openShareModal());
+    saveVersionBtn?.addEventListener("click", () => saveCurrentVersion());
+
+    // Command palette
+    document.addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+            e.preventDefault();
+            openCommandPalette();
+        }
+    });
+    commandPaletteInput?.addEventListener("input", filterCommandPalette);
+    commandPaletteInput?.addEventListener("keydown", handleCommandPaletteKeydown);
+    commandPalette?.addEventListener("click", (e) => {
+        if (e.target === commandPalette) closeCommandPalette();
+    });
+
+    // Close modals on Escape
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            if (commandPalette?.open) closeCommandPalette();
+        }
+    });
+
     updateCharCount();
     validateInput();
+    initCommandPalette();
 }
 
 function updateOfflineBanner() {
@@ -2670,6 +2702,724 @@ function announce(message) {
     liveRegion.textContent = message;
     document.body.appendChild(liveRegion);
     setTimeout(() => liveRegion.remove(), 1000);
+}
+
+// ===== Round 2: Versioning, Export, Share, Command Palette =====
+
+let commandPaletteCommands = [];
+let commandPaletteFiltered = [];
+let commandPaletteSelectedIndex = -1;
+
+function initCommandPalette() {
+    commandPaletteCommands = [
+        { id: "new-analysis", name: "New Analysis", desc: "Start a fresh analysis", category: "Analysis", keys: "⌘N", action: handleNewAnalysis },
+        { id: "analyse", name: "Analyse Request", desc: "Run analysis on current input", category: "Analysis", keys: "⌘Enter", action: () => { if (!analyseBtn.disabled) handleAnalyse(); } },
+        { id: "save-version", name: "Save Version", desc: "Save current brief as a version", category: "Versioning", keys: "⌘S", action: saveCurrentVersion },
+        { id: "version-history", name: "Show Version History", desc: "Open version history panel", category: "Versioning", keys: "⌘H", action: showVersionHistory },
+        { id: "export-md", name: "Export as Markdown", desc: "Download brief as Markdown", category: "Export", keys: "", action: () => exportBrief("markdown") },
+        { id: "export-html", name: "Export as HTML", desc: "Download brief as HTML", category: "Export", keys: "", action: () => exportBrief("html") },
+        { id: "export-pdf", name: "Export as PDF", desc: "Download brief as PDF (via backend)", category: "Export", keys: "", action: () => exportBrief("pdf") },
+        { id: "share", name: "Create Share Link", desc: "Generate shareable link for brief", category: "Share", keys: "", action: openShareModal },
+        { id: "copy-brief", name: "Copy Brief", desc: "Copy brief to clipboard", category: "Brief", keys: "", action: () => window._briefActions?.copyBrief() },
+        { id: "copy-questions", name: "Copy Questions", desc: "Copy questions to clipboard", category: "Questions", keys: "", action: copyQuestions },
+        { id: "toggle-ai", name: "Toggle AI", desc: "Enable/disable AI enhancement", category: "AI", keys: "", action: () => { aiToggle.click(); } },
+        { id: "clear-data", name: "Clear All Data", desc: "Clear saved analysis and start fresh", category: "Data", keys: "", action: handleClearData },
+        { id: "try-sample", name: "Load Sample", desc: "Load golden sample request", category: "Analysis", keys: "", action: handleTrySample },
+        { id: "focus-input", name: "Focus Input", desc: "Jump to request input field", category: "Navigation", keys: "⌘/", action: () => requestInput?.focus() },
+    ];
+    updateCommandPaletteHints();
+}
+
+function updateCommandPaletteHints() {
+    const hintsEl = document.getElementById("command-palette-hints");
+    if (hintsEl) {
+        hintsEl.textContent = "⌘K to open • ↑↓ to navigate • Enter to select • Esc to close";
+    }
+}
+
+function openCommandPalette() {
+    const palette = document.getElementById("command-palette");
+    if (!palette) return;
+    commandPaletteFiltered = [...commandPaletteCommands];
+    commandPaletteSelectedIndex = 0;
+    renderCommandPaletteResults();
+    if (typeof palette.showModal === "function") {
+        if (!palette.open) palette.showModal();
+    } else {
+        palette.setAttribute("open", "");
+    }
+    const input = document.getElementById("command-palette-input");
+    input?.focus();
+    input?.select();
+}
+
+function closeCommandPalette() {
+    const palette = document.getElementById("command-palette");
+    if (palette?.open && typeof palette.close === "function") {
+        palette.close();
+    } else {
+        palette?.removeAttribute("open");
+    }
+    const input = document.getElementById("command-palette-input");
+    if (input) input.value = "";
+    commandPaletteFiltered = [];
+    commandPaletteSelectedIndex = -1;
+}
+
+function filterCommandPalette() {
+    const input = document.getElementById("command-palette-input");
+    const query = input?.value?.toLowerCase().trim() || "";
+    if (!query) {
+        commandPaletteFiltered = [...commandPaletteCommands];
+    } else {
+        commandPaletteFiltered = commandPaletteCommands.filter(cmd =>
+            cmd.name.toLowerCase().includes(query) ||
+            cmd.desc.toLowerCase().includes(query) ||
+            cmd.category.toLowerCase().includes(query) ||
+            cmd.keys.toLowerCase().includes(query)
+        );
+    }
+    commandPaletteSelectedIndex = 0;
+    renderCommandPaletteResults();
+}
+
+function renderCommandPaletteResults() {
+    const resultsEl = document.getElementById("command-palette-results");
+    if (!resultsEl) return;
+    resultsEl.textContent = "";
+
+    if (commandPaletteFiltered.length === 0) {
+        const empty = document.createElement("div");
+        empty.style.cssText = "padding: var(--space-4); text-align: center; color: var(--ink-muted);";
+        empty.textContent = "No commands match";
+        resultsEl.appendChild(empty);
+        return;
+    }
+
+    let lastCategory = "";
+    for (let i = 0; i < commandPaletteFiltered.length; i++) {
+        const cmd = commandPaletteFiltered[i];
+        if (cmd.category !== lastCategory) {
+            const cat = document.createElement("div");
+            cat.className = "command-category";
+            cat.textContent = cmd.category;
+            resultsEl.appendChild(cat);
+            lastCategory = cmd.category;
+        }
+
+        const item = document.createElement("div");
+        item.className = "command-item" + (i === commandPaletteSelectedIndex ? " selected" : "");
+        item.dataset.index = i;
+        item.innerHTML = `
+            <div class="command-info">
+                <span class="command-name">${cmd.name}</span>
+                <span class="command-desc">${cmd.desc}</span>
+            </div>
+            ${cmd.keys ? `<kbd>${cmd.keys}</kbd>` : ""}
+        `;
+        item.addEventListener("click", () => executeCommand(cmd));
+        item.addEventListener("mouseenter", () => { commandPaletteSelectedIndex = i; renderCommandPaletteResults(); });
+        resultsEl.appendChild(item);
+    }
+
+    // Scroll selected into view
+    const selected = resultsEl.querySelector(".command-item.selected");
+    selected?.scrollIntoView({ block: "nearest" });
+}
+
+function handleCommandPaletteKeydown(e) {
+    if (e.key === "ArrowDown") {
+        e.preventDefault();
+        commandPaletteSelectedIndex = Math.min(commandPaletteSelectedIndex + 1, commandPaletteFiltered.length - 1);
+        renderCommandPaletteResults();
+    } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        commandPaletteSelectedIndex = Math.max(commandPaletteSelectedIndex - 1, 0);
+        renderCommandPaletteResults();
+    } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (commandPaletteFiltered[commandPaletteSelectedIndex]) {
+            executeCommand(commandPaletteFiltered[commandPaletteSelectedIndex]);
+        }
+    } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeCommandPalette();
+    }
+}
+
+function executeCommand(cmd) {
+    closeCommandPalette();
+    try {
+        cmd.action();
+    } catch (err) {
+        console.error("Command error:", err);
+        Toast.show("Command failed: " + err.message);
+    }
+}
+
+// Save current version
+async function saveCurrentVersion() {
+    if (!currentResponse) {
+        Toast.show("No analysis to save");
+        return;
+    }
+
+    const label = prompt("Version label (optional):", "Manual save");
+    if (label === null) return; // User cancelled
+
+    try {
+        const payload = {
+            session_id: currentResponse.meta?.session_id || currentSessionId,
+            masked_text: currentResponse.masked_text,
+            redactions: currentResponse.redactions || [],
+            detected_domains: currentResponse.detected_domains || [],
+            points: currentResponse.points || [],
+            hidden_scope: currentResponse.hidden_scope || [],
+            questions: currentResponse.questions || [],
+            brief: currentResponse.brief,
+            meta: currentResponse.meta,
+            label: label || undefined,
+            source: "manual",
+        };
+
+        const res = await fetch(`${API_BASE}/versions`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) throw new Error(await res.text());
+
+        const version = await res.json();
+        Toast.show(`Saved version ${version.version_id}`);
+        renderVersionHistory();
+    } catch (err) {
+        Toast.show("Failed to save version: " + err.message);
+    }
+}
+
+// Render version history panel
+async function renderVersionHistory() {
+    const versionList = document.getElementById("version-list");
+    const versionHistorySection = document.getElementById("version-history-section");
+    if (!versionList || !versionHistorySection || !currentResponse) return;
+
+    const sessionId = currentResponse.meta?.session_id || currentSessionId;
+    if (!sessionId) return;
+
+    try {
+        const res = await fetch(`${API_BASE}/versions?session_id=${sessionId}`);
+        if (!res.ok) throw new Error(await res.text());
+
+        const data = await res.json();
+        versionList.textContent = "";
+
+        if (!data.versions || data.versions.length === 0) {
+            versionHistorySection.classList.add("hidden");
+            return;
+        }
+
+        versionHistorySection.classList.remove("hidden");
+
+        for (const version of data.versions) {
+            const item = document.createElement("div");
+            item.className = "version-item" + (version.version_id === data.current_version_id ? " current" : "");
+            item.innerHTML = `
+                <div class="version-main">
+                    <span class="version-label">${version.version_meta?.label || "Untitled"}</span>
+                    <div class="version-meta">
+                        <span class="version-badge ${version.version_meta?.source || "manual"}">${version.version_meta?.source || "manual"}</span>
+                        <span>${new Date(version.version_meta?.created_at).toLocaleString()}</span>
+                        <span>${version.version_meta?.points_count || 0} points · ${version.version_meta?.confirmed_count || 0} confirmed · ${version.version_meta?.questions_count || 0} questions</span>
+                    </div>
+                </div>
+                <div class="version-actions">
+                    <button class="version-btn primary" data-action="load" data-version-id="${version.version_id}">${version.version_id === data.current_version_id ? "Current" : "Load"}</button>
+                    <button class="version-btn" data-action="diff" data-version-id="${version.version_id}">Diff</button>
+                    <button class="version-btn danger" data-action="delete" data-version-id="${version.version_id}">Delete</button>
+                </div>
+            `;
+            versionList.appendChild(item);
+        }
+
+        // Bind actions
+        versionList.querySelectorAll("[data-action]").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                const action = e.currentTarget.dataset.action;
+                const versionId = e.currentTarget.dataset.versionId;
+                if (action === "load") loadVersion(versionId);
+                else if (action === "diff") showDiff(versionId);
+                else if (action === "delete") deleteVersion(versionId);
+            });
+        });
+
+    } catch (err) {
+        console.error("Failed to load versions:", err);
+    }
+}
+
+function showVersionHistory() {
+    renderVersionHistory();
+    const section = document.getElementById("version-history-section");
+    section?.scrollIntoView({ behavior: "smooth" });
+}
+
+// Load a specific version
+async function loadVersion(versionId) {
+    if (!currentResponse) return;
+    const sessionId = currentResponse.meta?.session_id || currentSessionId;
+
+    try {
+        const res = await fetch(`${API_BASE}/versions/${versionId}?session_id=${sessionId}`);
+        if (!res.ok) throw new Error(await res.text());
+
+        const version = await res.json();
+        currentResponse = version;
+        updateAppStateFromResponse(version);
+        renderResults(version);
+        renderVersionHistory();
+        Toast.show(`Loaded version ${versionId}`);
+    } catch (err) {
+        Toast.show("Failed to load version: " + err.message);
+    }
+}
+
+// Show diff between versions
+async function showDiff(versionId) {
+    if (!currentResponse) return;
+    const sessionId = currentResponse.meta?.session_id || currentSessionId;
+    const currentVersionId = currentResponse.version_id || versionId;
+
+    try {
+        const res = await fetch(`${API_BASE}/diff`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                session_id: sessionId,
+                from_version_id: versionId,
+                to_version_id: currentVersionId,
+            }),
+        });
+        if (!res.ok) throw new Error(await res.text());
+
+        const diff = await res.json();
+        renderDiff(diff, versionId, currentVersionId);
+    } catch (err) {
+        Toast.show("Failed to compute diff: " + err.message);
+    }
+}
+
+function renderDiff(diff, fromId, toId) {
+    const diffPanel = document.getElementById("version-diff-panel");
+    const diffContent = document.getElementById("diff-content");
+    const fromLabel = document.getElementById("diff-from-label");
+    const toLabel = document.getElementById("diff-to-label");
+
+    if (!diffPanel || !diffContent) return;
+
+    fromLabel.textContent = fromId;
+    toLabel.textContent = toId;
+    diffPanel.classList.remove("hidden");
+    diffContent.textContent = "";
+
+    // Summary
+    const summaryEl = document.createElement("div");
+    summaryEl.className = "diff-summary";
+    summaryEl.style.cssText = "padding: var(--space-3); background: var(--cornsilk); border: 1px solid var(--line); border-radius: var(--radius-control); margin-bottom: var(--space-3); font-size: var(--font-size-sm);";
+    summaryEl.textContent = diff.summary || "No changes";
+    diffContent.appendChild(summaryEl);
+
+    // Field diffs section
+    if (diff.field_diffs && diff.field_diffs.length > 0) {
+        const section = document.createElement("div");
+        section.className = "diff-section";
+        section.innerHTML = `<h5 style="margin-bottom: var(--space-3); color: var(--ink);">Fields (${diff.field_diffs.length})</h5>`;
+
+        const leftSide = document.createElement("div");
+        leftSide.className = "diff-side";
+        leftSide.innerHTML = `<div class="diff-side-header">From: ${fromId}</div>`;
+
+        const rightSide = document.createElement("div");
+        rightSide.className = "diff-side";
+        rightSide.innerHTML = `<div class="diff-side-header">To: ${toId}</div>`;
+
+        for (const fieldDiff of diff.field_diffs) {
+            const fieldEl = document.createElement("div");
+            fieldEl.className = `diff-field ${fieldDiff.change_type}`;
+
+            let valuesHtml = "";
+            if (fieldDiff.change_type === "added") {
+                valuesHtml = `<div class="diff-field-new">+ ${escapeHtml(fieldDiff.new_value || "")}</div>`;
+            } else if (fieldDiff.change_type === "removed") {
+                valuesHtml = `<div class="diff-field-old">- ${escapeHtml(fieldDiff.old_value || "")}</div>`;
+            } else if (fieldDiff.change_type === "modified") {
+                valuesHtml = `
+                    <div class="diff-field-old">- ${escapeHtml(fieldDiff.old_value || "")}</div>
+                    <div class="diff-field-new">+ ${escapeHtml(fieldDiff.new_value || "")}</div>
+                `;
+            } else {
+                valuesHtml = `<div class="diff-field-old">${escapeHtml(fieldDiff.old_value || "")}</div>`;
+            }
+
+            let statusHtml = "";
+            if (fieldDiff.old_status && fieldDiff.new_status && fieldDiff.old_status !== fieldDiff.new_status) {
+                statusHtml = `
+                    <div class="diff-field-status">
+                        <span class="status-badge status-${fieldDiff.old_status.toLowerCase().replace(/\s+/g, '-')}">${fieldDiff.old_status}</span>
+                        <span>→</span>
+                        <span class="status-badge status-${fieldDiff.new_status.toLowerCase().replace(/\s+/g, '-')}">${fieldDiff.new_status}</span>
+                    </div>
+                `;
+            }
+
+            fieldEl.innerHTML = `
+                <div class="diff-field-label">${escapeHtml(fieldDiff.label)}</div>
+                <div class="diff-field-values">${valuesHtml}</div>
+                ${statusHtml}
+            `;
+
+            leftSide.appendChild(fieldEl.cloneNode(true));
+            rightSide.appendChild(fieldEl);
+        }
+
+        const container = document.createElement("div");
+        container.style.cssText = "display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4);";
+        container.appendChild(leftSide);
+        container.appendChild(rightSide);
+        section.appendChild(container);
+        diffContent.appendChild(section);
+    }
+
+    // Question diffs
+    if ((diff.added_questions && diff.added_questions.length > 0) || (diff.removed_questions && diff.removed_questions.length > 0)) {
+        const section = document.createElement("div");
+        section.className = "diff-section";
+        section.style.marginTop = "var(--space-6)";
+        section.innerHTML = `<h5 style="margin-bottom: var(--space-3); color: var(--ink);">Questions</h5>`;
+
+        if (diff.added_questions && diff.added_questions.length > 0) {
+            const addedDiv = document.createElement("div");
+            addedDiv.className = "diff-field added";
+            addedDiv.style.marginBottom = "var(--space-3)";
+            addedDiv.innerHTML = `<div class="diff-field-label">+ Added (${diff.added_questions.length})</div>`;
+            for (const q of diff.added_questions) {
+                const qEl = document.createElement("div");
+                qEl.style.cssText = "padding: var(--space-2); background: var(--status-confirmed-bg); border-radius: var(--radius-control); margin-top: var(--space-1); font-size: var(--font-size-sm);";
+                qEl.textContent = q.text;
+                addedDiv.appendChild(qEl);
+            }
+            section.appendChild(addedDiv);
+        }
+
+        if (diff.removed_questions && diff.removed_questions.length > 0) {
+            const removedDiv = document.createElement("div");
+            removedDiv.className = "diff-field removed";
+            removedDiv.innerHTML = `<div class="diff-field-label">- Removed (${diff.removed_questions.length})</div>`;
+            for (const q of diff.removed_questions) {
+                const qEl = document.createElement("div");
+                qEl.style.cssText = "padding: var(--space-2); background: var(--status-missing-bg); border-radius: var(--radius-control); margin-top: var(--space-1); font-size: var(--font-size-sm);";
+                qEl.textContent = q.text;
+                removedDiv.appendChild(qEl);
+            }
+            section.appendChild(removedDiv);
+        }
+
+        diffContent.appendChild(section);
+    }
+
+    // Point diffs
+    if ((diff.added_points && diff.added_points.length > 0) || (diff.removed_points && diff.removed_points.length > 0)) {
+        const section = document.createElement("div");
+        section.className = "diff-section";
+        section.style.marginTop = "var(--space-6)";
+        section.innerHTML = `<h5 style="margin-bottom: var(--space-3); color: var(--ink);">Points</h5>`;
+
+        if (diff.added_points && diff.added_points.length > 0) {
+            const addedDiv = document.createElement("div");
+            addedDiv.className = "diff-field added";
+            addedDiv.style.marginBottom = "var(--space-3)";
+            addedDiv.innerHTML = `<div class="diff-field-label">+ Added (${diff.added_points.length})</div>`;
+            for (const p of diff.added_points) {
+                const pEl = document.createElement("div");
+                pEl.style.cssText = "padding: var(--space-2); background: var(--status-confirmed-bg); border-radius: var(--radius-control); margin-top: var(--space-1); font-size: var(--font-size-sm);";
+                const label = p.decision_id.split(".").pop().replace(/_/g, " ");
+                pEl.textContent = `${label}: ${p.extracted_value || p.note || "—"} (${p.verification_status})`;
+                addedDiv.appendChild(pEl);
+            }
+            section.appendChild(addedDiv);
+        }
+
+        if (diff.removed_points && diff.removed_points.length > 0) {
+            const removedDiv = document.createElement("div");
+            removedDiv.className = "diff-field removed";
+            removedDiv.innerHTML = `<div class="diff-field-label">- Removed (${diff.removed_points.length})</div>`;
+            for (const p of diff.removed_points) {
+                const pEl = document.createElement("div");
+                pEl.style.cssText = "padding: var(--space-2); background: var(--status-missing-bg); border-radius: var(--radius-control); margin-top: var(--space-1); font-size: var(--font-size-sm);";
+                const label = p.decision_id.split(".").pop().replace(/_/g, " ");
+                pEl.textContent = `${label}: ${p.extracted_value || p.note || "—"} (${p.verification_status})`;
+                removedDiv.appendChild(pEl);
+            }
+            section.appendChild(removedDiv);
+        }
+
+        diffContent.appendChild(section);
+    }
+
+    diffPanel.scrollIntoView({ behavior: "smooth" });
+}
+
+function escapeHtml(text) {
+    if (!text) return "";
+    return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+async function deleteVersion(versionId) {
+    if (!currentResponse) return;
+    const sessionId = currentResponse.meta?.session_id || currentSessionId;
+
+    if (!confirm("Delete this version? This action cannot be undone.")) return;
+
+    try {
+        const res = await fetch(`${API_BASE}/versions/${versionId}?session_id=${sessionId}`, {
+            method: "DELETE",
+        });
+        if (!res.ok) throw new Error(await res.text());
+
+        Toast.show(`Deleted version ${versionId}`);
+        renderVersionHistory();
+    } catch (err) {
+        Toast.show("Failed to delete version: " + err.message);
+    }
+}
+
+// Export brief
+async function exportBrief(format, includeChecklist = true, includeChangelog = false) {
+    if (!currentResponse) {
+        Toast.show("No brief to export");
+        return;
+    }
+
+    try {
+        const payload = {
+            version: currentResponse,
+            format: format,
+            include_checklist: includeChecklist,
+            include_changelog: includeChangelog,
+        };
+
+        const res = await fetch(`${API_BASE}/export`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) throw new Error(await res.text());
+
+        const data = await res.json();
+
+        // Handle PDF (base64 encoded HTML) - open in new tab for print
+        if (format === "pdf" && data.content_type === "application/pdf") {
+            const htmlContent = atob(data.content);
+            const printWindow = window.open("", "_blank");
+            printWindow.document.write(htmlContent);
+            printWindow.document.close();
+            // Trigger print dialog after a short delay
+            setTimeout(() => printWindow.print(), 500);
+            Toast.show("PDF ready — use print dialog to save");
+        } else {
+            // Download
+            const blob = new Blob([data.content], { type: data.content_type });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = data.filename;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            Toast.show(`Exported as ${format.toUpperCase()}`);
+        }
+    } catch (err) {
+        Toast.show("Export failed: " + err.message);
+    }
+}
+
+// Open export modal with format selection
+function openExportModal() {
+    if (!currentResponse) {
+        Toast.show("No brief to export");
+        return;
+    }
+
+    const modal = document.createElement("dialog");
+    modal.className = "modal";
+    modal.innerHTML = `
+        <div class="modal-content">
+            <header class="modal-header">
+                <h2 class="section-title">Export Brief</h2>
+                <button class="modal-close" type="button" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </header>
+            <div class="modal-body">
+                <p class="modal-description">Choose export format and options</p>
+                <div class="export-options">
+                    <label class="export-option" data-format="markdown">
+                        <input type="radio" name="export-format" value="markdown" checked>
+                        <div>
+                            <span class="export-option-label">Markdown (.md)</span>
+                            <span class="export-option-desc">Plain text with formatting, ideal for docs</span>
+                        </div>
+                    </label>
+                    <label class="export-option" data-format="html">
+                        <input type="radio" name="export-format" value="html">
+                        <div>
+                            <span class="export-option-label">HTML (.html)</span>
+                            <span class="export-option-desc">Styled document viewable in browser</span>
+                        </div>
+                    </label>
+                    <label class="export-option" data-format="pdf">
+                        <input type="radio" name="export-format" value="pdf">
+                        <div>
+                            <span class="export-option-label">PDF (.pdf)</span>
+                            <span class="export-option-desc">Print-ready document</span>
+                        </div>
+                    </label>
+                </div>
+                <fieldset style="margin-top: var(--space-4); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control);">
+                    <legend style="font-weight: 600; margin-bottom: var(--space-2);">Include</legend>
+                    <label style="display: flex; align-items: center; gap: var(--space-2); cursor: pointer;">
+                        <input type="checkbox" id="export-checklist" checked>
+                        <span>Confirmed checklist</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); cursor: pointer;">
+                        <input type="checkbox" id="export-changelog">
+                        <span>Change log / Warnings</span>
+                    </label>
+                </fieldset>
+                <div style="display: flex; gap: var(--space-2); justify-content: flex-end; margin-top: var(--space-4);">
+                    <button class="btn btn-secondary" id="cancel-export">Cancel</button>
+                    <button class="btn btn-primary" id="confirm-export">Export</button>
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+
+    modal.querySelector("#confirm-export").addEventListener("click", () => {
+        const format = modal.querySelector('input[name="export-format"]:checked')?.value || "markdown";
+        const includeChecklist = modal.querySelector("#export-checklist")?.checked ?? true;
+        const includeChangelog = modal.querySelector("#export-changelog")?.checked ?? false;
+        modal.close();
+        modal.remove();
+        exportBrief(format, includeChecklist, includeChangelog);
+    });
+
+    modal.querySelector(".modal-close, #cancel-export").addEventListener("click", () => {
+        modal.close();
+        modal.remove();
+    });
+    modal.addEventListener("click", (e) => { if (e.target === modal) { modal.close(); modal.remove(); } });
+
+    if (typeof modal.showModal === "function") modal.showModal();
+    else modal.setAttribute("open", "");
+}
+
+// Open share modal
+async function openShareModal() {
+    if (!currentResponse) {
+        Toast.show("No brief to share");
+        return;
+    }
+
+    try {
+        const payload = {
+            version: currentResponse,
+            expires_in_days: 7,
+            allow_comments: false,
+        };
+
+        const res = await fetch(`${API_BASE}/share`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) throw new Error(await res.text());
+
+        const data = await res.json();
+
+        // Resolve relative URL to absolute using current origin
+        const shareUrl = new URL(data.url, window.location.origin).href;
+
+        // Show share modal with link
+        const modal = document.createElement("dialog");
+        modal.className = "modal";
+        modal.innerHTML = `
+            <div class="modal-content">
+                <header class="modal-header">
+                    <h2 class="section-title">Share Brief</h2>
+                    <button class="modal-close" type="button" aria-label="Close">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </header>
+                <div class="modal-body share-modal-content">
+                    <p class="modal-description">Share this link with your client. Expires in 7 days.</p>
+                    <input type="text" class="share-link-input" value="${shareUrl}" readonly aria-label="Shareable link">
+                    <div style="display: flex; gap: var(--space-2); justify-content: center;">
+                        <button class="btn btn-primary" id="copy-share-link">Copy Link</button>
+                        <button class="btn btn-secondary" id="close-share-modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+
+        modal.querySelector("#copy-share-link").addEventListener("click", () => {
+            navigator.clipboard.writeText(shareUrl).then(() => Toast.show("Link copied!"));
+        });
+        modal.querySelector(".modal-close, #close-share-modal").addEventListener("click", () => {
+            modal.close();
+            modal.remove();
+        });
+        modal.addEventListener("click", (e) => { if (e.target === modal) { modal.close(); modal.remove(); } });
+
+        if (typeof modal.showModal === "function") modal.showModal();
+        else modal.setAttribute("open", "");
+
+    } catch (err) {
+        Toast.show("Share failed: " + err.message);
+    }
+}
+
+// Hook into renderResults to show version history when on brief tab
+const originalRenderResults = renderResults;
+function renderResults(data) {
+    originalRenderResults(data);
+    // Show version history panel if on brief tab and we have versions
+    if (activeTab === "brief" && data) {
+        renderVersionHistory();
+    }
+}
+
+// Hook into switchTab to load versions when switching to brief
+const originalSwitchTab = switchTab;
+function switchTab(tabName) {
+    originalSwitchTab(tabName);
+    if (tabName === "brief" && currentResponse) {
+        renderVersionHistory();
+    }
 }
 
 document.addEventListener("DOMContentLoaded", init);
