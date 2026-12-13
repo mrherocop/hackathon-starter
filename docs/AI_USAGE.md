@@ -268,3 +268,46 @@ Each session should append an entry with date, author, tool/model used, and what
 - Fixed AI enhancement import error (backend.engine.questions_brief → absolute import)
 
 **Ready for hackathon demo.**
+
+---
+
+## 2026-12-13 — Aniket — Claude Opus 5.5
+
+**Tool/Model:** Claude Code (Claude Opus 5.5)
+
+**Generated (Frontend Visual Redesign — Clean Earth-tone Design System):**
+- `frontend/css/tokens.css` — New design tokens (light theme only):
+  - Brand palette (exact): --tea-green #ccd5ae, --beige #e9edc9, --cornsilk #fefae0, --papaya-whip #faedcd, --light-bronze #d4a373
+  - Derived neutrals (exact): --ink #2b3320, --ink-muted #5b6648, --line #ccd5ae, --line-strong #7d8a5a, --bronze-dark #b9854f
+  - Status colours with text+icon (never colour alone): Confirmed (#ccd5ae/#1f3a12/#7d8a5a), Unclear (#faedcd/#6b4413/#d4a373), Missing (#f2d3c4/#7a2a14/#c98a73), Needs confirmation (#d9e0e6/#2c4256/#8ea1b3), AI-suggested (#e6dcec/#4a2f5c/#a68db5)
+  - Spacing (4/8/12/16/24/32px), radii (8px controls, 12px cards), one soft shadow, system font stack, type scale (14/16/20/28px), line-height 1.5
+  - Single transition: 150ms ease on background/border/box-shadow; prefers-reduced-motion respected
+  - color-scheme: light on :root; no dark mode tokens
+- `frontend/css/styles.css` — New single stylesheet (~373 lines):
+  - Header: sticky tea-green bar, BR logo (ink square + cornsilk text), Try Sample (secondary), AI toggle (ink label, beige→bronze track), Clear Data (icon button)
+  - Input card: centred, max-width 760px, cornsilk card with line border, textarea with line-strong border, primary bronze button
+  - Results: two-column (380px left panel + tabs right) above 900px, stacked below; input collapses to compact bar
+  - Tabs: text tabs, active = 3px bronze underline + bold ink, inactive = ink-muted, visible focus
+  - Points: card rows with status pill (icon+text), decision label bold, extracted value, modality tag, note (ink-muted); selected = 2px ink left border
+  - Highlight marks: rgba(212,163,115,.45) bg, ink text, 2px radius; selected = 2px ink outline
+  - Questions: priority tag (status-style tint), question text, reason (ink-muted), N/A button, Copy Questions (bronze button)
+  - Brief: two-column field list, To be confirmed = italic ink-muted on papaya-whip chip, edited = "edited" badge, Copy/Download in header
+  - Status line: "Analysed with: rules only" + warnings in Unclear style, aria-live=polite
+  - Empty/loading/error states: papaya-whip boxes (error = Missing colours)
+  - Modal: centred cornsilk card, dimmed overlay rgba(43,51,32,.5), Cancel/Send buttons
+  - Footer: ink-muted text, stays at viewport bottom
+  - No horizontal scroll at 360px; min tap target 40px
+- `frontend/index.html` — Updated to use new tokens.css + styles.css, added meta color-scheme=light
+- `frontend/tools/check_contrast.py` — WCAG contrast checker (stdlib only)
+- Removed: `frontend/css/components.css` (dead code)
+
+**Verified:**
+- Contrast script: ALL 16 checks PASS (4.5:1 text, 3:1 borders)
+- All 133 inventory classes have CSS rules
+- Zero innerHTML in new code (existing JS unchanged per rules)
+- Zero dark mode references (prefers-color-scheme, data-theme, .dark)
+- All 102 backend tests pass
+- Server runs; http://localhost:8000 and http://localhost:8000/?mock=1 load correctly
+- Layout matches spec: header readable, no empty box, clean hierarchy, consistent palette
+
+**Ready for hackathon demo.**

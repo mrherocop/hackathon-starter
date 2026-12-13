@@ -1,0 +1,100 @@
+/**
+ * BriefReady Design Tokens
+ * Light theme only — no dark mode
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ---- Brand Palette (EXACT values) ---- */
+  --tea-green:    #ccd5ae;
+  --beige:        #e9edc9;
+  --cornsilk:     #fefae0;
+  --papaya-whip:  #faedcd;
+  --light-bronze: #d4a373;
+
+  /* ---- Derived Neutrals (EXACT values) ---- */
+  --ink:          #2b3320;   /* all primary text */
+  --ink-muted:    #5b6648;   /* secondary text */
+  --line:         #ccd5ae;   /* decorative borders and dividers */
+  --line-strong:  #7d8a5a;   /* input and button borders (needs 3:1) */
+  --bronze-dark:  #b9854f;   /* hover state of bronze fills */
+
+  /* ---- Status Colours (text + icon, never colour alone) ---- */
+  /* Confirmed */
+  --status-confirmed-bg:          #ccd5ae;
+  --status-confirmed-text:        #1f3a12;
+  --status-confirmed-border:      #7d8a5a;
+  /* Unclear */
+  --status-unclear-bg:            #faedcd;
+  --status-unclear-text:          #6b4413;
+  --status-unclear-border:        #d4a373;
+  /* Missing */
+  --status-missing-bg:            #f2d3c4;
+  --status-missing-text:          #7a2a14;
+  --status-missing-border:        #c98a73;
+  /* Needs confirmation */
+  --status-needs-confirmation-bg: #d9e0e6;
+  --status-needs-confirmation-text: #2c4256;
+  --status-needs-confirmation-border: #8ea1b3;
+  /* AI-suggested */
+  --status-ai-bg:                 #e6dcec;
+  --status-ai-text:               #4a2f5c;
+  --status-ai-border:             #a68db5;
+
+  /* ---- Spacing Scale (4px base) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ---- Border Radius ---- */
+  --radius-control: 8px;   /* controls */
+  --radius-card: 12px;     /* cards */
+
+  /* ---- Shadow ---- */
+  --shadow-soft: 0 4px 16px rgba(43, 51, 32, 0.08);
+
+  /* ---- Typography ---- */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'SF Mono', 'Fira Code', 'Fira Mono', Menlo, Consolas, monospace;
+
+  --font-size-sm: 0.875rem;   /* 14px */
+  --font-size-base: 1rem;     /* 16px */
+  --font-size-lg: 1.125rem;   /* 18px */
+  --font-size-xl: 1.25rem;    /* 20px - section title */
+  --font-size-2xl: 1.75rem;   /* 28px - page title */
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-normal: 1.5;
+  --line-height-tight: 1.25;
+
+  /* ---- Transitions ---- */
+  --transition-fast: 150ms ease;
+
+  /* ---- Focus ---- */
+  --focus-ring: 3px solid var(--ink);
+  --focus-offset: 2px;
+
+  /* ---- Z-index ---- */
+  --z-sticky: 100;
+  --z-modal-backdrop: 1000;
+  --z-modal: 1001;
+  --z-toast: 1100;
+
+  /* ---- Layout ---- */
+  --max-width-content: 1100px;
+  --max-width-input: 760px;
+  --header-height: 64px;
+  --min-tap-target: 40px;
+}
