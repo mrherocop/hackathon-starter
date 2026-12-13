@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>BriefReady — Freelance Project Intake</title>
-    <link rel="stylesheet" href="/css/tokens.css">
-    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/tokens.css?v=4">
+    <link rel="stylesheet" href="/css/styles.css?v=4">
 </head>
 <body>
     <div class="page">
@@ -46,7 +46,15 @@
                     <header class="card-header">
                         <div>
                             <h1 id="input-heading" class="page-title">Paste client request</h1>
-                            <p class="card-subtitle">Paste a vague message or brief to extract confirmed facts, gaps, and client questions.</p>
+                            <p class="card-subtitle">Paste a vague message to separate Confirmed facts from Unclear and Missing decisions.</p>
+                        </div>
+                        <div class="domain-picker">
+                            <label for="domain-select" class="label">Project type</label>
+                            <select id="domain-select" class="select" aria-label="Project type">
+                                <option value="">Auto-detect</option>
+                                <option value="web">Website / Web app</option>
+                                <option value="ecommerce">E-commerce / Store</option>
+                            </select>
                         </div>
                     </header>
 
@@ -71,7 +79,10 @@
 
                 <section class="results-section hidden" id="results-section" aria-labelledby="results-heading">
                     <div class="section-header">
-                        <h2 id="results-heading" class="section-title">Analysis results</h2>
+                        <div class="results-title-group">
+                            <h2 id="results-heading" class="section-title">Analysis results</h2>
+                            <span id="detected-domains" class="detected-domains"></span>
+                        </div>
                         <button id="new-analysis-btn" class="btn btn-secondary" type="button" aria-label="Start a new analysis">
                             New analysis
                         </button>
@@ -82,11 +93,12 @@
                             <header class="card-header">
                                 <div>
                                     <h3 id="masked-text-heading" class="section-title">Masked request</h3>
-                                    <p class="hint">Click capitalised words to redact · Click a point row to highlight</p>
+                                    <p class="hint">Click capitalised words to redact · Click a point or highlight to trace</p>
                                 </div>
                             </header>
+                            <div id="redactions-summary" class="redactions-summary"></div>
                             <details class="masked-text-details" open>
-                                <summary>PII removed</summary>
+                                <summary>Request text (PII masked)</summary>
                                 <pre id="masked-text" class="masked-text" tabindex="0" role="textbox" aria-label="Masked request text with redacted PII" aria-describedby="masked-text-heading"></pre>
                             </details>
                         </aside>
@@ -111,7 +123,10 @@
 
                             <div class="tab-panel active card" id="tab-points" role="tabpanel" aria-labelledby="tab-points-btn" tabindex="0">
                                 <header class="card-header">
-                                    <h3 class="section-title">Extracted points</h3>
+                                    <div>
+                                        <h3 class="section-title">Extracted points</h3>
+                                        <p class="card-subtitle">Click a row to highlight its source phrase; resolve vague terms inline or in Questions.</p>
+                                    </div>
                                 </header>
                                 <div class="table-wrapper">
                                     <table id="points-table" class="points-table">
@@ -135,7 +150,7 @@
                                     <h3 class="section-title">Needs confirmation</h3>
                                 </header>
                                 <div id="hidden-scope-card" class="hidden-scope-box">
-                                    <p class="hidden-scope-note">Implied work items detected from the request. They are not requirements until the client confirms.</p>
+                                    <p class="hidden-scope-note">Implied work items detected from trigger words. They are not requirements until the client confirms.</p>
                                     <ul id="hidden-scope-list" class="hidden-scope-list"></ul>
                                 </div>
                                 <div class="empty-state">No implied work items detected.</div>
@@ -143,10 +158,20 @@
 
                             <div class="tab-panel card" id="tab-questions" role="tabpanel" aria-labelledby="tab-questions-btn" tabindex="0" hidden>
                                 <header class="card-header">
-                                    <h3 class="section-title">Questions for client</h3>
-                                    <div class="questions-actions">
+                                    <div>
+                                        <h3 class="section-title">Questions for client</h3>
                                         <span id="question-count" class="question-count" aria-live="polite"></span>
-                                        <button id="copy-questions-btn" class="btn btn-primary" type="button" aria-label="Copy all questions to clipboard">
+                                    </div>
+                                    <div class="questions-actions">
+                                        <div class="tone-selector">
+                                            <label for="question-tone-select" class="tone-selector-label">Tone</label>
+                                            <select id="question-tone-select" class="select" aria-label="Question format tone">
+                                                <option value="email">Email</option>
+                                                <option value="chat">Chat</option>
+                                                <option value="short">Short message</option>
+                                            </select>
+                                        </div>
+                                        <button id="copy-questions-btn" class="btn btn-primary" type="button" aria-label="Copy active questions to clipboard">
                                             Copy questions
                                         </button>
                                     </div>
@@ -157,7 +182,10 @@
 
                             <div class="tab-panel card" id="tab-brief" role="tabpanel" aria-labelledby="tab-brief-btn" tabindex="0" hidden>
                                 <header class="card-header">
-                                    <h3 class="section-title">Draft brief</h3>
+                                    <div>
+                                        <h3 class="section-title">Draft brief</h3>
+                                        <p class="card-subtitle">Confirmed details only; unresolved fields read To be confirmed. Click any editable field to edit.</p>
+                                    </div>
                                     <div class="brief-toolbar">
                                         <div class="tone-selector">
                                             <label for="tone-selector" class="tone-selector-label">Tone</label>
@@ -178,13 +206,18 @@
                                     <h4 class="checklist-title">Confirmed checklist</h4>
                                     <ul id="checklist-items" class="checklist-items"></ul>
                                 </div>
+
+                                <div id="change-log-section" class="change-log hidden">
+                                    <h4 class="checklist-title">Change log</h4>
+                                    <ul id="change-log-list" class="change-log-list"></ul>
+                                </div>
                             </div>
 
                             <section id="merge-section" class="merge-section card" aria-labelledby="merge-heading" hidden>
                                 <header class="card-header">
                                     <div>
                                         <h3 id="merge-heading" class="section-title">Client reply</h3>
-                                        <p class="card-subtitle">Paste the client's reply to update the brief with new answers.</p>
+                                        <p class="card-subtitle">Paste the client's reply to move items from To be confirmed to Confirmed.</p>
                                     </div>
                                 </header>
 
@@ -204,6 +237,7 @@
                                     <span id="merge-error" class="error-message hidden" role="alert"></span>
                                     <span id="merge-success" class="merge-success hidden" role="status"></span>
                                 </div>
+                                <div id="merge-follow-up" class="merge-follow-up hidden" role="status"></div>
                             </section>
                         </div>
                     </div>
@@ -256,6 +290,6 @@
         </footer>
     </div>
 
-    <script type="module" src="/js/main.js"></script>
+    <script type="module" src="/js/main.js?v=4"></script>
 </body>
 </html>
