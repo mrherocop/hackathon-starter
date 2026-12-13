@@ -311,3 +311,23 @@ Each session should append an entry with date, author, tool/model used, and what
 - Layout matches spec: header readable, no empty box, clean hierarchy, consistent palette
 
 **Ready for hackathon demo.**
+
+
+---
+
+## 2026-12-13 (continued) — Aniket — Antigravity (Gemini 4 Hydrogen)
+
+**Tool/Model:** Antigravity (Gemini 4 Hydrogen)
+
+**Generated / Fixed:**
+- `frontend/index.html` — Removed empty top `#status-line` box by adding initial `.hidden` class, restored `<dialog id="ai-preview-modal">`, `#hidden-scope-card`, and `#toast` expected by JS, enabled `#merge-submit`, removed conflicting `[hidden]` attributes on JS-toggled errors/success spans, placed `#tab-nav` inside `.panel-right`, opened `<details class="masked-text-details">` by default, and fixed 40px tap targets.
+- `frontend/css/tokens.css` — Cleaned tokens to exact brand/derived palette, spacing (`4/8/12/16/24/32px`), radii (`8px`/`12px`/`999px`), soft shadow, system font stack, type scale (`14/16/20/28px`), and single `150ms ease` transition.
+- `frontend/css/styles.css` — Replaced dead/mismatched rules with complete styling for all 111 inventory classes (`397` lines, zero `@keyframes`, `prefers-reduced-motion` respected, status pill icons via SVG data URIs, `.highlighted`, `.redaction`, `.ai-suggested-badge`, `.user-edit-badge`, `.brief-edit-input`, `.visually-hidden`, `.toast`, compact `#input-section` bar when results are shown, 360px responsive table cards).
+- `frontend/js/main.js` — Replaced `innerHTML = ""` clearing calls with `textContent = ""` (zero `innerHTML` in `frontend/`).
+
+**Verified:**
+- `python3 frontend/tools/check_contrast.py`: all 15 WCAG checks PASS.
+- `grep -rn "innerHTML" frontend/`: 0 matches.
+- All 111 inventory classes have rules in `frontend/css/styles.css`.
+- `uv run python -m pytest -q`: 102 passed.
+- FastAPI `TestClient` + live `uvicorn` verified `/`, `/?mock=1`, `/fixtures/analyse_example.json`, `/api/analyse`, `/api/merge`.
