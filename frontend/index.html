@@ -4,13 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
-    <title>BriefReady - Freelance Project Intake</title>
+    <title>BriefReady — Freelance Project Intake</title>
     <link rel="stylesheet" href="/css/tokens.css">
     <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
     <div class="page">
-        <!-- Header -->
         <header class="header" role="banner">
             <div class="container header-inner">
                 <a href="/" class="brand" aria-label="BriefReady Home">
@@ -19,21 +18,17 @@
                 </a>
 
                 <div class="header-controls">
-                    <button id="try-sample-btn" class="btn btn-secondary btn-sm" aria-label="Load a sample request">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M12 3v12"></path>
-                            <path d="M8 11l4 4 4-4"></path>
-                        </svg>
-                        Try a Sample
+                    <button id="try-sample-btn" class="btn btn-secondary" type="button" aria-label="Load a sample request">
+                        Try a sample
                     </button>
 
                     <label class="toggle" id="ai-toggle-label">
                         <input type="checkbox" id="ai-toggle" class="toggle-input" aria-label="Enable AI enhancement">
                         <span class="toggle-track" aria-hidden="true"></span>
-                        <span class="toggle-label">AI Enhanced</span>
+                        <span class="toggle-label">AI enhanced</span>
                     </label>
 
-                    <button id="clear-data-btn" class="btn btn-ghost btn-sm" aria-label="Clear saved data">
+                    <button id="clear-data-btn" class="btn btn-secondary btn-icon" type="button" aria-label="Clear my data" title="Clear my data">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <polyline points="3 6 5 6 21 6"></polyline>
                             <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -43,23 +38,20 @@
             </div>
         </header>
 
-        <!-- Main Content -->
         <main class="main" role="main">
             <div class="container">
-                <!-- Status Line -->
-                <div class="status-line" id="status-line" aria-live="polite" aria-atomic="true"></div>
+                <div class="status-line hidden" id="status-line" aria-live="polite" aria-atomic="true"></div>
 
-                <!-- Input Section -->
-                <section class="section input-section card card-enter" id="input-section" aria-labelledby="input-heading">
+                <section class="input-section card" id="input-section" aria-labelledby="input-heading">
                     <header class="card-header">
                         <div>
-                            <h2 id="input-heading" class="card-title">Paste Client Request</h2>
-                            <p class="card-subtitle">Freelancer pastes a vague client request; the engine returns structured analysis</p>
+                            <h1 id="input-heading" class="page-title">Paste client request</h1>
+                            <p class="card-subtitle">Paste a vague message or brief to extract confirmed facts, gaps, and client questions.</p>
                         </div>
                     </header>
 
                     <div class="form-group">
-                        <label for="request-input" class="label">Request Text</label>
+                        <label for="request-input" class="label">Edit request</label>
                         <textarea
                             id="request-input"
                             class="textarea"
@@ -69,97 +61,57 @@
                         ></textarea>
                     </div>
 
-                    <div class="flex justify-between items-center">
-                        <span id="char-count" class="char-count text-muted">0 / 5000 characters</span>
-                        <button id="analyse-btn" class="btn btn-primary btn-lg" disabled>
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <circle cx="11" cy="11" r="8"></circle>
-                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                            </svg>
-                            Analyse Request
-                        </button>
+                    <div class="input-actions">
+                        <span id="char-count" class="char-count">0 / 5000 characters</span>
+                        <button id="analyse-btn" class="btn btn-primary" type="button" disabled>Analyse request</button>
                     </div>
 
-                    <p id="input-error" class="error-message" role="alert" hidden></p>
+                    <p id="input-error" class="error-message hidden" role="alert"></p>
                 </section>
 
-                <!-- Results Section -->
-                <section class="section results-section hidden" id="results-section" aria-labelledby="results-heading">
-                    <header class="section-header flex justify-between items-center">
-                        <h2 id="results-heading" class="card-title">Analysis Results</h2>
-                        <button id="new-analysis-btn" class="btn btn-secondary" aria-label="Start a new analysis">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <path d="M20 14.66V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5.34"></path>
-                                <polygon points="18 2 22 6 18 10"></polygon>
-                            </svg>
-                            New Analysis
+                <section class="results-section hidden" id="results-section" aria-labelledby="results-heading">
+                    <div class="section-header">
+                        <h2 id="results-heading" class="section-title">Analysis results</h2>
+                        <button id="new-analysis-btn" class="btn btn-secondary" type="button" aria-label="Start a new analysis">
+                            New analysis
                         </button>
-                    </header>
-
-                    <!-- Engine Badge -->
-                    <div id="engine-badge" class="flex items-center gap-2 mb-4" hidden>
-                        <span class="badge" id="engine-badge-text"></span>
-                        <span id="engine-warnings" class="text-sm text-muted"></span>
                     </div>
 
-                    <!-- Tab Navigation -->
-                    <nav class="tabs" id="tab-nav" aria-label="Results tabs" role="tablist">
-                        <div class="tab-list">
-                            <button class="tab-btn active" data-tab="points" role="tab" aria-selected="true" aria-controls="tab-points" id="tab-points-btn">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <path d="M9 11l3 3L22 4"></path>
-                                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"></path>
-                                </svg>
-                                Points
-                            </button>
-                            <button class="tab-btn" data-tab="hidden-scope" role="tab" aria-selected="false" aria-controls="tab-hidden-scope" id="tab-hidden-scope-btn">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="10"></circle>
-                                    <line x1="12" y1="8" x2="12" y2="12"></line>
-                                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                                </svg>
-                                Needs Confirmation
-                            </button>
-                            <button class="tab-btn" data-tab="questions" role="tab" aria-selected="false" aria-controls="tab-questions" id="tab-questions-btn">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="10"></circle>
-                                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                                </svg>
-                                Questions
-                            </button>
-                            <button class="tab-btn" data-tab="brief" role="tab" aria-selected="false" aria-controls="tab-brief" id="tab-brief-btn">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                    <polyline points="14 2 14 8 20 8"></polyline>
-                                    <line x1="16" y1="13" x2="8" y2="13"></line>
-                                    <line x1="16" y1="17" x2="8" y2="17"></line>
-                                    <polyline points="10 9 9 9 8 9"></polyline>
-                                </svg>
-                                Brief
-                            </button>
-                        </div>
-                    </nav>
-
                     <div class="results-layout">
-                        <!-- Left Panel: Masked Text -->
-                        <aside class="panel panel-left card card-enter" aria-labelledby="masked-text-heading">
+                        <aside class="panel panel-left card" aria-labelledby="masked-text-heading">
                             <header class="card-header">
-                                <h3 id="masked-text-heading" class="card-title">Masked Text</h3>
-                                <span class="hint">Click words to redact · Click point row to highlight</span>
+                                <div>
+                                    <h3 id="masked-text-heading" class="section-title">Masked request</h3>
+                                    <p class="hint">Click capitalised words to redact · Click a point row to highlight</p>
+                                </div>
                             </header>
-                            <details class="masked-text-details">
-                                <summary>PII removed <span class="hint">(click to expand)</span></summary>
+                            <details class="masked-text-details" open>
+                                <summary>PII removed</summary>
                                 <pre id="masked-text" class="masked-text" tabindex="0" role="textbox" aria-label="Masked request text with redacted PII" aria-describedby="masked-text-heading"></pre>
                             </details>
                         </aside>
 
-                        <!-- Right Panel: Tab Panels -->
                         <div class="panel panel-right">
-                            <!-- Points Tab -->
-                            <div class="tab-panel active card card-enter" id="tab-points" role="tabpanel" aria-labelledby="tab-points-btn" tabindex="0">
+                            <nav class="tabs" id="tab-nav" aria-label="Results tabs" role="tablist">
+                                <div class="tab-list">
+                                    <button class="tab-btn active" type="button" data-tab="points" role="tab" aria-selected="true" aria-controls="tab-points" id="tab-points-btn">
+                                        Points
+                                    </button>
+                                    <button class="tab-btn" type="button" data-tab="hidden-scope" role="tab" aria-selected="false" aria-controls="tab-hidden-scope" id="tab-hidden-scope-btn">
+                                        Needs confirmation
+                                    </button>
+                                    <button class="tab-btn" type="button" data-tab="questions" role="tab" aria-selected="false" aria-controls="tab-questions" id="tab-questions-btn">
+                                        Questions
+                                    </button>
+                                    <button class="tab-btn" type="button" data-tab="brief" role="tab" aria-selected="false" aria-controls="tab-brief" id="tab-brief-btn">
+                                        Brief
+                                    </button>
+                                </div>
+                            </nav>
+
+                            <div class="tab-panel active card" id="tab-points" role="tabpanel" aria-labelledby="tab-points-btn" tabindex="0">
                                 <header class="card-header">
-                                    <h3 class="card-title">Extracted Points</h3>
+                                    <h3 class="section-title">Extracted points</h3>
                                 </header>
                                 <div class="table-wrapper">
                                     <table id="points-table" class="points-table">
@@ -168,73 +120,45 @@
                                                 <th>Decision</th>
                                                 <th>Status</th>
                                                 <th>Value</th>
-                                                <th>Source Text</th>
+                                                <th>Source text</th>
                                                 <th>Note</th>
                                             </tr>
                                         </thead>
                                         <tbody></tbody>
                                     </table>
                                 </div>
-                                <p id="points-empty" class="empty-state" hidden>
-                                    <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                        <path d="M9 11l3 3L22 4"></path>
-                                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"></path>
-                                    </svg>
-                                    <p class="empty-state-title">No points extracted</p>
-                                    <p class="empty-state-message">Analyse a request to see extracted points here.</p>
-                                </p>
+                                <div class="empty-state">No points extracted yet.</div>
                             </div>
 
-                            <!-- Hidden Scope Tab -->
-                            <div class="tab-panel card card-enter" id="tab-hidden-scope" role="tabpanel" aria-labelledby="tab-hidden-scope-btn" tabindex="0" hidden>
+                            <div class="tab-panel card" id="tab-hidden-scope" role="tabpanel" aria-labelledby="tab-hidden-scope-btn" tabindex="0" hidden>
                                 <header class="card-header">
-                                    <h3 class="card-title">Needs Confirmation (Hidden Scope)</h3>
+                                    <h3 class="section-title">Needs confirmation</h3>
                                 </header>
-                                <p class="hidden-scope-note card-subtitle">These are implied work items detected from your request. They are <strong>not requirements</strong> — each needs your confirmation before being added to the brief.</p>
-                                <ul id="hidden-scope-list" class="hidden-scope-list"></ul>
-                                <p id="hidden-scope-empty" class="empty-state" hidden>
-                                    <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                        <circle cx="12" cy="12" r="10"></circle>
-                                        <line x1="12" y1="8" x2="12" y2="12"></line>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                                    </svg>
-                                    <p class="empty-state-title">No hidden scope detected</p>
-                                    <p class="empty-state-message">The request doesn't imply additional unconfirmed work items.</p>
-                                </p>
+                                <div id="hidden-scope-card" class="hidden-scope-box">
+                                    <p class="hidden-scope-note">Implied work items detected from the request. They are not requirements until the client confirms.</p>
+                                    <ul id="hidden-scope-list" class="hidden-scope-list"></ul>
+                                </div>
+                                <div class="empty-state">No implied work items detected.</div>
                             </div>
 
-                            <!-- Questions Tab -->
-                            <div class="tab-panel card card-enter" id="tab-questions" role="tabpanel" aria-labelledby="tab-questions-btn" tabindex="0" hidden>
+                            <div class="tab-panel card" id="tab-questions" role="tabpanel" aria-labelledby="tab-questions-btn" tabindex="0" hidden>
                                 <header class="card-header">
-                                    <h3 class="card-title">Questions for Client</h3>
-                                    <div class="questions-actions flex items-center gap-3">
-                                        <span id="question-count" class="question-count text-muted" aria-live="polite"></span>
-                                        <button id="copy-questions-btn" class="btn btn-secondary btn-sm" aria-label="Copy all questions to clipboard">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                                            </svg>
-                                            Copy Questions
+                                    <h3 class="section-title">Questions for client</h3>
+                                    <div class="questions-actions">
+                                        <span id="question-count" class="question-count" aria-live="polite"></span>
+                                        <button id="copy-questions-btn" class="btn btn-primary" type="button" aria-label="Copy all questions to clipboard">
+                                            Copy questions
                                         </button>
                                     </div>
                                 </header>
                                 <ol id="questions-list" class="questions-list"></ol>
-                                <p id="questions-empty" class="empty-state" hidden>
-                                    <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                        <circle cx="12" cy="12" r="10"></circle>
-                                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                                    </svg>
-                                    <p class="empty-state-title">No questions generated</p>
-                                    <p class="empty-state-message">All decisions are confirmed — no client clarification needed.</p>
-                                </p>
+                                <div class="empty-state">No questions needed — all items are confirmed.</div>
                             </div>
 
-                            <!-- Brief Tab -->
-                            <div class="tab-panel card card-enter" id="tab-brief" role="tabpanel" aria-labelledby="tab-brief-btn" tabindex="0" hidden>
-                                <header class="card-header section-header">
-                                    <h3 class="card-title">Draft Brief</h3>
-                                    <div class="brief-toolbar flex items-center gap-3 flex-wrap">
+                            <div class="tab-panel card" id="tab-brief" role="tabpanel" aria-labelledby="tab-brief-btn" tabindex="0" hidden>
+                                <header class="card-header">
+                                    <h3 class="section-title">Draft brief</h3>
+                                    <div class="brief-toolbar">
                                         <div class="tone-selector">
                                             <label for="tone-selector" class="tone-selector-label">Tone</label>
                                             <select id="tone-selector" class="tone-select" aria-label="Brief tone">
@@ -243,76 +167,42 @@
                                                 <option value="direct">Direct</option>
                                             </select>
                                         </div>
-                                        <button id="copy-brief-btn" class="btn btn-secondary btn-sm" aria-label="Copy brief to clipboard">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                                            </svg>
-                                            Copy
-                                        </button>
-                                        <button id="download-brief-btn" class="btn btn-secondary btn-sm" aria-label="Download brief as Markdown">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                                <polyline points="7 10 12 15 17 10"></polyline>
-                                                <line x1="12" y1="15" x2="12" y2="3"></line>
-                                            </svg>
-                                            Download
-                                        </button>
+                                        <button id="copy-brief-btn" class="btn btn-secondary" type="button" aria-label="Copy brief to clipboard">Copy</button>
+                                        <button id="download-brief-btn" class="btn btn-secondary" type="button" aria-label="Download brief as Markdown">Download</button>
                                     </div>
                                 </header>
 
-                                <div id="brief-fields" class="brief-fields"></div>
+                                <dl id="brief-fields" class="brief-fields"></dl>
 
-                                <div class="checklist mt-6">
-                                    <header class="card-header">
-                                        <h4 class="card-title">Confirmed Checklist</h4>
-                                    </header>
+                                <div class="checklist">
+                                    <h4 class="checklist-title">Confirmed checklist</h4>
                                     <ul id="checklist-items" class="checklist-items"></ul>
-                                    <p id="checklist-empty" class="empty-state" hidden>
-                                        <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                            <path d="M9 11l3 3L22 4"></path>
-                                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"></path>
-                                        </svg>
-                                        <p class="empty-state-title">No confirmed items</p>
-                                        <p class="empty-state-message">Confirmed items will appear here as a checklist.</p>
-                                    </p>
                                 </div>
                             </div>
 
-                            <!-- Merge Section -->
-                            <section id="merge-section" class="card merge-section" aria-labelledby="merge-heading" hidden>
+                            <section id="merge-section" class="merge-section card" aria-labelledby="merge-heading" hidden>
                                 <header class="card-header">
-                                    <h2 id="merge-heading" class="card-title">Client Reply</h2>
+                                    <div>
+                                        <h3 id="merge-heading" class="section-title">Client reply</h3>
+                                        <p class="card-subtitle">Paste the client's reply to update the brief with new answers.</p>
+                                    </div>
                                 </header>
-                                <p class="card-subtitle">Paste the client's reply to update the brief with new information</p>
 
                                 <div class="form-group">
-                                    <label for="client-reply" class="label">Client Reply</label>
+                                    <label for="client-reply" class="label">Reply text</label>
                                     <textarea
                                         id="client-reply"
                                         class="textarea merge-textarea"
-                                        rows="5"
-                                        placeholder="Client: Actually, the budget is $15k-$20k and we need it in 2 months. We want Stripe for payments and React + Node.js stack."
+                                        rows="4"
+                                        placeholder="Client: Actually, the budget is $15k-$20k and we need it in 2 months."
                                         aria-label="Client reply text"
                                     ></textarea>
                                 </div>
 
-                                <div class="form-actions flex items-center gap-3 flex-wrap">
-                                    <button id="merge-submit" class="btn btn-primary" disabled>
-                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                                            <polyline points="15 3 21 3 21 9"></polyline>
-                                            <line x1="10" y1="14" x2="21" y2="3"></line>
-                                        </svg>
-                                        Merge Reply
-                                    </button>
-                                    <span id="merge-error" class="error-message" role="alert" hidden></span>
-                                    <span id="merge-success" class="merge-success" role="status" hidden>
-                                        <svg class="merge-success-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
-                                            <polyline points="20 6 9 17 4 12"></polyline>
-                                        </svg>
-                                        <span>Reply merged successfully — brief updated</span>
-                                    </span>
+                                <div class="form-actions">
+                                    <button id="merge-submit" class="btn btn-primary" type="button">Merge reply</button>
+                                    <span id="merge-error" class="error-message hidden" role="alert"></span>
+                                    <span id="merge-success" class="merge-success hidden" role="status"></span>
                                 </div>
                             </section>
                         </div>
@@ -321,12 +211,11 @@
             </div>
         </main>
 
-        <!-- AI Preview Modal -->
-        <div class="modal-backdrop" id="ai-preview-modal" role="dialog" aria-modal="true" aria-labelledby="ai-preview-title" hidden>
-            <div class="modal">
+        <dialog class="modal" id="ai-preview-modal" aria-labelledby="ai-preview-title" aria-modal="true">
+            <div class="modal-content">
                 <header class="modal-header">
-                    <h2 id="ai-preview-title" class="modal-title">AI Preview</h2>
-                    <button class="modal-close" id="ai-preview-close" aria-label="Close preview">
+                    <h2 id="ai-preview-title" class="section-title">AI preview</h2>
+                    <button class="modal-close" id="ai-preview-close" type="button" aria-label="Close preview">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <line x1="18" y1="6" x2="6" y2="18"></line>
                             <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -334,37 +223,35 @@
                     </button>
                 </header>
                 <div class="modal-body">
-                    <p class="modal-description card-subtitle">Review what will be sent to the AI provider. Your request text is masked (PII removed) and only the questions below are shared.</p>
+                    <p class="modal-description">Review what will be sent to the AI provider. Your request text is masked (PII removed) and only the items below are shared.</p>
 
                     <div class="preview-section">
-                        <h3 class="card-title" style="font-size: var(--font-size-lg); margin-bottom: var(--space-3);">Masked Text</h3>
-                        <pre id="ai-preview-masked-text" class="preview-text masked-text" tabindex="0"></pre>
+                        <h3 class="preview-heading">Masked text</h3>
+                        <pre id="ai-preview-masked-text" class="preview-text" tabindex="0"></pre>
                     </div>
 
                     <div class="preview-section">
-                        <h3 class="card-title" style="font-size: var(--font-size-lg); margin-bottom: var(--space-3);">Redactions Applied</h3>
+                        <h3 class="preview-heading">Redactions applied</h3>
                         <ul id="ai-preview-redactions" class="redactions-list"></ul>
                     </div>
 
                     <div class="preview-section">
-                        <h3 class="card-title" style="font-size: var(--font-size-lg); margin-bottom: var(--space-3);">Questions to Send</h3>
+                        <h3 class="preview-heading">Questions to send</h3>
                         <ol id="ai-preview-questions" class="preview-questions-list"></ol>
                     </div>
                 </div>
-                <footer class="modal-footer flex justify-end gap-3 mt-6 pt-4 border-t border-subtle">
-                    <button id="ai-preview-cancel" class="btn btn-secondary">Cancel</button>
-                    <button id="ai-preview-send" class="btn btn-primary">Send to AI Provider</button>
+                <footer class="modal-footer">
+                    <button id="ai-preview-cancel" class="btn btn-secondary" type="button">Cancel</button>
+                    <button id="ai-preview-send" class="btn btn-primary" type="button">Send to AI provider</button>
                 </footer>
             </div>
-        </div>
+        </dialog>
 
-        <!-- Toast Container -->
-        <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+        <div id="toast" class="toast hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 
-        <!-- Footer -->
         <footer class="footer" role="contentinfo">
             <div class="container">
-                <p class="text-muted text-sm">BriefReady — Freelance Project Intake Engine</p>
+                <p>BriefReady — Freelance Project Intake Engine</p>
             </div>
         </footer>
     </div>

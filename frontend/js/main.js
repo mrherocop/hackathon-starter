@@ -483,8 +483,8 @@ async function openAIPreviewModal() {
     try {
         aiPreviewModal.showModal();
         aiPreviewMaskedText.textContent = "Loading preview...";
-        aiPreviewRedactions.innerHTML = "";
-        aiPreviewQuestions.innerHTML = "";
+        aiPreviewRedactions.textContent = "";
+        aiPreviewQuestions.textContent = "";
 
         const response = await callAIPreviewAPI(text);
         const data = await response.json();
@@ -527,7 +527,7 @@ function renderAIPreview(data) {
     aiPreviewMaskedText.textContent = data.masked_text;
 
     // Redactions
-    aiPreviewRedactions.innerHTML = "";
+    aiPreviewRedactions.textContent = "";
     if (data.redactions && data.redactions.length > 0) {
         for (const redaction of data.redactions) {
             const li = document.createElement("li");
@@ -543,7 +543,7 @@ function renderAIPreview(data) {
     }
 
     // Questions
-    aiPreviewQuestions.innerHTML = "";
+    aiPreviewQuestions.textContent = "";
     if (data.questions && data.questions.length > 0) {
         for (const question of data.questions) {
             const li = document.createElement("li");
@@ -565,7 +565,7 @@ function renderAIPreview(data) {
 }
 
 function updateStatusLine(meta) {
-    statusLine.innerHTML = "";
+    statusLine.textContent = "";
     statusLine.classList.remove("hidden");
 
     // Engine badge
@@ -650,7 +650,6 @@ function renderMaskedText(data) {
     // Sort redactions by start position
     redactions.sort((a, b) => a.start - b.end);
 
-    maskedTextEl.innerHTML = "";
     maskedTextEl.textContent = text;
 
     // Store redaction info for click handling
@@ -718,7 +717,7 @@ function getGlobalOffset(textNode, localOffset) {
 
 function renderMaskedTextWithRedactions(text, redactedWordsSet) {
     // Clear and rebuild with redactions marked
-    maskedTextEl.innerHTML = "";
+    maskedTextEl.textContent = "";
 
     // Simple approach: split by word boundaries and wrap redacted words
     const words = text.split(/(\b\w+\b)/);
@@ -748,7 +747,7 @@ function highlightSpanInMaskedText(start, end) {
     if (start < 0 || end > text.length || start >= end) return;
 
     // Rebuild masked text with highlight
-    maskedTextEl.innerHTML = "";
+    maskedTextEl.textContent = "";
 
     const before = document.createTextNode(text.slice(0, start));
     const highlight = document.createElement("span");
@@ -770,7 +769,6 @@ function clearHighlightInMaskedText() {
     if (!highlightedSpan) return;
 
     const text = maskedTextEl.textContent;
-    maskedTextEl.innerHTML = "";
     maskedTextEl.textContent = text;
     highlightedSpan = null;
 }
@@ -783,7 +781,7 @@ function handleMaskedTextHighlightClick(event) {
 }
 
 function renderPoints(points) {
-    pointsTableBody.innerHTML = "";
+    pointsTableBody.textContent = "";
 
     const statusOrder = {
         "Confirmed": 0,
@@ -873,7 +871,7 @@ function renderHiddenScope(hiddenScope) {
     }
 
     hiddenScopeCard.classList.remove("hidden");
-    hiddenScopeList.innerHTML = "";
+    hiddenScopeList.textContent = "";
 
     for (const item of hiddenScope) {
         const li = document.createElement("li");
@@ -911,7 +909,7 @@ function renderHiddenScope(hiddenScope) {
 }
 
 function renderQuestions(questions) {
-    questionsList.innerHTML = "";
+    questionsList.textContent = "";
 
     if (questions.length === 0) {
         questionCount.textContent = "No questions";
@@ -975,13 +973,13 @@ function renderQuestions(questions) {
 
 function renderBrief(brief) {
     if (!brief) {
-        briefFields.innerHTML = "";
-        checklistItems.innerHTML = "";
+        briefFields.textContent = "";
+        checklistItems.textContent = "";
         return;
     }
 
-    briefFields.innerHTML = "";
-    checklistItems.innerHTML = "";
+    briefFields.textContent = "";
+    checklistItems.textContent = "";
 
     const statusOrder = {
         "Confirmed": 0,
