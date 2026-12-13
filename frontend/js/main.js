@@ -1,18 +1,25 @@
 /**
  * BriefReady - Frontend JavaScript
- * Vanilla ES modules, no bundler
- * Phase 2: AI integration, IndexedDB persistence, enhanced UI
+ * Vanilla ES modules, textContent-only DOM rendering
  */
 
 import { MergeUI } from "./merge.js";
 import { BriefActions } from "./brief-actions.js";
 import { ToneSelector } from "./tone-selector.js";
 
-// API base URL
 const API_BASE = "/api";
 const MOCK_MODE = new URLSearchParams(window.location.search).has("mock");
 
+const SAMPLES = [
+    "Build a modern website quickly for my startup. Need it to look professional and load fast. Budget around $2000. Must have user login and payment integration. Email me at john@example.com when ready.",
+    "We need an online store for 50 products with shopping cart, Stripe checkout, and shipping calculator. Should be simple and affordable, maybe done soon. Call +1-555-234-5678.",
+    "One-page website chahiye shayad next week tak, budget around 15000 INR. Keep it clean and mobile friendly."
+];
+let sampleIndex = 0;
+
 // DOM Elements
+const inputSection = document.getElementById("input-section");
+const domainSelect = document.getElementById("domain-select");
 const requestInput = document.getElementById("request-input");
 const charCount = document.getElementById("char-count");
 const analyseBtn = document.getElementById("analyse-btn");
@@ -22,14 +29,19 @@ const aiToggleLabel = document.getElementById("ai-toggle-label");
 const clearDataBtn = document.getElementById("clear-data-btn");
 const trySampleBtn = document.getElementById("try-sample-btn");
 const resultsSection = document.getElementById("results-section");
+const detectedDomainsEl = document.getElementById("detected-domains");
 const newAnalysisBtn = document.getElementById("new-analysis-btn");
+const redactionsSummaryEl = document.getElementById("redactions-summary");
 const maskedTextEl = document.getElementById("masked-text");
 const pointsTableBody = document.querySelector("#points-table tbody");
 const hiddenScopeList = document.getElementById("hidden-scope-list");
 const questionsList = document.getElementById("questions-list");
 const questionCount = document.getElementById("question-count");
+const questionToneSelect = document.getElementById("question-tone-select");
 const briefFields = document.getElementById("brief-fields");
 const checklistItems = document.getElementById("checklist-items");
+const changeLogSection = document.getElementById("change-log-section");
+const changeLogList = document.getElementById("change-log-list");
 const statusLine = document.getElementById("status-line");
 
 // Tab elements
@@ -38,13 +50,11 @@ const tabPanels = {
     points: document.getElementById("tab-points"),
     "hidden-scope": document.getElementById("tab-hidden-scope"),
     questions: document.getElementById("tab-questions"),
-    brief: document.getElementById("tab-brief")
+    brief: document.getElementById("tab-brief"),
 };
 
 // Action buttons
 const copyQuestionsBtn = document.getElementById("copy-questions-btn");
-const copyBriefBtn = document.getElementById("copy-brief-btn");
-const downloadBriefBtn = document.getElementById("download-brief-btn");
 
 // AI Preview Modal Elements
 const aiPreviewModal = document.getElementById("ai-preview-modal");
@@ -61,7 +71,10 @@ let currentResponse = null;
 let aiOptIn = false;
 let redactedWords = new Set();
 let activeTab = "points";
-let highlightedSpan = null; // {decisionId, start, end} for bi-directional highlighting
+let selectedDecisionId = null;
+let dismissedQuestions = new Set();
+let selectedQuestionOptions = {};
+let hiddenScopeDecisions = {};
 
 // IndexedDB setup
 const DB_NAME = "BriefReady";
@@ -88,13 +101,12 @@ async function saveAnalysisToDB(analysis) {
         return new Promise((resolve, reject) => {
             const tx = db.transaction(STORE_NAME, "readwrite");
             const store = tx.objectStore(STORE_NAME);
-            const data = {
+            const request = store.put({
                 id: "latest",
                 analysis,
                 timestamp: Date.now(),
-                sessionId: currentSessionId
-            };
-            const request = store.put(data);
+                sessionId: currentSessionId,
+            });
             request.onsuccess = () => resolve(true);
             request.onerror = () => reject(request.error);
         });
@@ -137,58 +149,72 @@ async function clearAnalysisFromDB() {
 }
 
 function generateSessionId() {
-    return "session-" + Date.now() + "-" + Math.random().toString(36).substr(2, 9);
+    return "session-" + Date.now() + "-" + Math.random().toString(36).slice(2, 11);
 }
 
-// Toast utility
 const Toast = {
     show(message) {
         const toast = document.getElementById("toast");
         if (toast) {
             toast.textContent = message;
             toast.classList.remove("hidden");
-            setTimeout(() => toast.classList.add("hidden"), 3000);
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.add("hidden"), 3000);
         }
-    }
+    },
 };
 
-// State object for new modules
 const appState = {
-    domain: "web",
+    domain: null,
     points: [],
     questions: [],
     hiddenScope: [],
     brief: null,
     editedBriefFields: {},
-    briefTone: "professional"
+    editedBriefLabels: {},
+    changeLog: [],
+    briefTone: "professional",
+    currentResponse: null,
 };
 
-// Initialize
-document.addEventListener("DOMContentLoaded", init);
-
 async function init() {
-    // Initialize new modules FIRST
-    const mergeUI = new MergeUI({
-        merge: callMergeAPI
-    }, appState, {
-        all: (state) => renderResults(state.currentResponse)
-    });
+    const mergeUI = new MergeUI(
+        { merge: callMergeAPI },
+        appState,
+        {
+            all: (state) => {
+                currentResponse = state.currentResponse;
+                saveAnalysisToDB(currentResponse);
+                renderResults(currentResponse);
+            },
+        }
+    );
 
-    const briefActions = new BriefActions(appState, {
-        brief: (state) => renderBrief(state.brief)
-    }, Toast);
+    const briefActions = new BriefActions(
+        appState,
+        {
+            brief: (state) => {
+                renderBrief(state.brief);
+                renderChangeLog(state.changeLog);
+            },
+            onStateChange: () => {
+                if (currentResponse) saveAnalysisToDB(currentResponse);
+            },
+        },
+        Toast
+    );
 
-    const toneSelector = new ToneSelector(appState, {
-        brief: (state) => renderBrief(state.brief)
-    }, Toast);
+    const toneSelector = new ToneSelector(
+        appState,
+        { brief: (state) => renderBrief(state.brief) },
+        Toast
+    );
 
-    // Store references globally for access in event handlers
     window._mergeUI = mergeUI;
     window._briefActions = briefActions;
     window._toneSelector = toneSelector;
     window._appState = appState;
 
-    // Load saved analysis from IndexedDB
     const saved = await loadAnalysisFromDB();
     if (saved && saved.analysis) {
         currentResponse = saved.analysis;
@@ -196,35 +222,21 @@ async function init() {
         updateAppStateFromResponse(currentResponse);
         renderResults(currentResponse);
         showResults();
-        updateStatusLine(currentResponse.meta);
+        updateStatusLine(currentResponse.meta || { engine: "rules", warnings: [] });
     }
 
-    // Input validation
     requestInput.addEventListener("input", handleInputChange);
-
-    // Analyse button
+    domainSelect?.addEventListener("change", () => {
+        appState.domain = domainSelect.value || null;
+    });
     analyseBtn.addEventListener("click", handleAnalyse);
-
-    // New analysis button
     newAnalysisBtn.addEventListener("click", handleNewAnalysis);
-
-    // Clear data button
     clearDataBtn.addEventListener("click", handleClearData);
-
-    // Try sample button
     trySampleBtn.addEventListener("click", handleTrySample);
-
-    // AI toggle
     aiToggle.addEventListener("change", handleAIToggle);
-
-    // Tab navigation
     tabNav.addEventListener("click", handleTabClick);
-
-    // Copy Questions button (Questions tab)
     copyQuestionsBtn.addEventListener("click", copyQuestions);
-    // Copy/Download Brief buttons are handled by BriefActions module
 
-    // AI Preview Modal
     aiPreviewClose.addEventListener("click", closeAIPreviewModal);
     aiPreviewCancel.addEventListener("click", closeAIPreviewModal);
     aiPreviewSend.addEventListener("click", sendToAIProvider);
@@ -232,16 +244,9 @@ async function init() {
         if (e.target === aiPreviewModal) closeAIPreviewModal();
     });
 
-    // Masked text click handler for redaction and highlighting
     maskedTextEl.addEventListener("click", handleMaskedTextClick);
-
-    // Brief field editable handler
-    briefFields.addEventListener("input", handleBriefEdit);
-
-    // Initial char count
     updateCharCount();
 
-    // Check mock mode
     if (MOCK_MODE) {
         aiToggle.disabled = true;
         aiToggleLabel.title = "Mock mode: AI toggle disabled";
@@ -256,28 +261,23 @@ function handleInputChange() {
 function updateCharCount() {
     const length = requestInput.value.length;
     charCount.textContent = `${length} / 5000 characters`;
-
     charCount.classList.remove("warning", "error");
     if (length > 4500) charCount.classList.add("warning");
     if (length > 5000) charCount.classList.add("error");
 }
 
 function validateInput() {
-    const text = requestInput.value.trim();
     const length = requestInput.value.length;
-
     if (length === 0) {
         setInputError("");
         analyseBtn.disabled = true;
         return false;
     }
-
     if (length > 5000) {
         setInputError("Request text exceeds 5000 character limit");
         analyseBtn.disabled = true;
         return false;
     }
-
     setInputError("");
     analyseBtn.disabled = false;
     return true;
@@ -296,11 +296,13 @@ async function handleAnalyse() {
     if (!validateInput()) return;
 
     const text = requestInput.value.trim();
+    const selectedDomain = domainSelect?.value || null;
+    appState.domain = selectedDomain;
     setLoading(true);
     setInputError("");
 
     try {
-        const response = await callAnalyseAPI(text, aiOptIn);
+        const response = await callAnalyseAPI(text, aiOptIn, selectedDomain);
         const data = await response.json();
 
         if (!response.ok) {
@@ -308,10 +310,20 @@ async function handleAnalyse() {
         }
 
         currentResponse = data;
+        redactedWords.clear();
+        selectedDecisionId = null;
+        dismissedQuestions.clear();
+        selectedQuestionOptions = {};
+        hiddenScopeDecisions = {};
+        appState.editedBriefFields = {};
+        appState.editedBriefLabels = {};
+        appState.changeLog = [];
+
+        updateAppStateFromResponse(data);
         await saveAnalysisToDB(data);
         renderResults(data);
         showResults();
-        updateStatusLine(data.meta);
+        updateStatusLine(data.meta || { engine: "rules", warnings: [] });
     } catch (error) {
         console.error("Analyse error:", error);
         setInputError(error.message || "Analysis failed. Please try again.");
@@ -321,13 +333,12 @@ async function handleAnalyse() {
     }
 }
 
-async function callAnalyseAPI(text, useAI) {
-    // Mock mode fallback
+async function callAnalyseAPI(text, useAI, domain) {
     if (MOCK_MODE) {
         const response = await fetch("/fixtures/analyse_example.json");
         return new Response(JSON.stringify(await response.json()), {
             status: 200,
-            headers: { "Content-Type": "application/json" }
+            headers: { "Content-Type": "application/json" },
         });
     }
 
@@ -337,10 +348,29 @@ async function callAnalyseAPI(text, useAI) {
         body: JSON.stringify({
             text,
             session_id: currentSessionId,
-            domain: "web",
+            domain: domain || null,
             ai_opt_in: useAI,
         }),
     });
+}
+
+function buildLocalPreview(text) {
+    const redactions = [];
+    const masked = text
+        .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, (m, idx) => {
+            redactions.push({ kind: "email", placeholder: "[EMAIL_1]", start: idx, end: idx + 9 });
+            return "[EMAIL_1]";
+        })
+        .replace(/\b(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b/g, (m, idx) => {
+            redactions.push({ kind: "phone", placeholder: "[PHONE_1]", start: idx, end: idx + 9 });
+            return "[PHONE_1]";
+        });
+
+    return {
+        masked_text: masked,
+        redactions,
+        questions: currentResponse?.questions || [],
+    };
 }
 
 async function callAIPreviewAPI(text) {
@@ -348,43 +378,66 @@ async function callAIPreviewAPI(text) {
         const response = await fetch("/mock/ai_preview_example.json");
         return new Response(JSON.stringify(await response.json()), {
             status: 200,
-            headers: { "Content-Type": "application/json" }
+            headers: { "Content-Type": "application/json" },
         });
     }
 
-    const response = await fetch(`${API_BASE}/ai-preview`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            text,
-            session_id: currentSessionId,
-            domain: "web",
-            ai_opt_in: true,
-        }),
-    });
+    try {
+        const response = await fetch(`${API_BASE}/ai-preview`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                text,
+                session_id: currentSessionId,
+                domain: domainSelect?.value || null,
+                ai_opt_in: true,
+            }),
+        });
 
-    // If endpoint doesn't exist yet, fall back to local fixture
-    if (response.status === 404) {
-        console.warn("/api/ai-preview not found, using local fixture");
-        const fixtureResponse = await fetch("/mock/ai_preview_example.json");
-        return new Response(JSON.stringify(await fixtureResponse.json()), {
+        if (!response.ok) {
+            return new Response(JSON.stringify(buildLocalPreview(text)), {
+                status: 200,
+                headers: { "Content-Type": "application/json" },
+            });
+        }
+        return response;
+    } catch {
+        return new Response(JSON.stringify(buildLocalPreview(text)), {
             status: 200,
-            headers: { "Content-Type": "application/json" }
+            headers: { "Content-Type": "application/json" },
         });
     }
-
-    return response;
 }
 
 async function callMergeAPI(payload) {
     if (MOCK_MODE) {
-        // For mock mode, just return current state with a note
+        const replyLower = payload.reply_text.toLowerCase();
+        const updatedPoints = (appState.points || []).map((p) => {
+            if (p.decision_id === "core.budget" && /\$|\bbudget\b|\d+k/i.test(replyLower)) {
+                return { ...p, verification_status: "Confirmed", extracted_value: payload.reply_text.slice(0, 40), source: "reply", note: "Updated from client reply" };
+            }
+            if (p.decision_id === "core.deadline" && /week|month|day|date/i.test(replyLower)) {
+                return { ...p, verification_status: "Confirmed", extracted_value: payload.reply_text.slice(0, 40), source: "reply", note: "Updated from client reply" };
+            }
+            return p;
+        });
+        const answeredCount = updatedPoints.filter((p) => p.source === "reply" && p.verification_status === "Confirmed").length;
+        const confirmedIds = new Set(updatedPoints.filter((p) => p.verification_status === "Confirmed").map((p) => p.decision_id));
+        const updatedQuestions = (appState.questions || []).filter((q) => !confirmedIds.has(q.decision_id));
+        const updatedFields = (appState.brief?.fields || []).map((f) => {
+            const match = updatedPoints.find((p) => p.decision_id === f.decision_id);
+            if (match && match.verification_status === "Confirmed") {
+                return { ...f, value: match.extracted_value || f.value, status: "Confirmed" };
+            }
+            return f;
+        });
+        const updatedChecklist = updatedFields.filter((f) => f.status === "Confirmed").map((f) => `${f.label}: ${f.value}`);
         return {
-            merged_points: appState.points,
-            updated_questions: appState.questions,
-            brief: appState.brief,
-            answered_count: 0,
-            total_questions: appState.questions.length
+            merged_points: updatedPoints,
+            updated_questions: updatedQuestions,
+            brief: { fields: updatedFields, checklist: updatedChecklist },
+            answered_count: answeredCount,
+            total_questions: (appState.questions || []).length,
         };
     }
 
@@ -404,13 +457,10 @@ async function callMergeAPI(payload) {
 
 function updateAppStateFromResponse(data) {
     if (!data) return;
-
     appState.points = data.points || [];
     appState.questions = data.questions || [];
     appState.hiddenScope = data.hidden_scope || [];
     appState.brief = data.brief || null;
-
-    // Add currentResponse to state for render function
     appState.currentResponse = data;
 }
 
@@ -421,15 +471,13 @@ function setLoading(loading) {
         analyseBtn.textContent = "Analysing...";
     } else {
         analyseBtn.classList.remove("loading");
-        analyseBtn.disabled = false;
-        analyseBtn.textContent = "Analyse Request";
+        analyseBtn.disabled = requestInput.value.length === 0 || requestInput.value.length > 5000;
+        analyseBtn.textContent = "Analyse request";
     }
 }
 
 function showResults() {
-    requestInput.value = "";
-    updateCharCount();
-    validateInput();
+    inputSection?.classList.add("compact");
     resultsSection.classList.remove("hidden");
     resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -438,14 +486,21 @@ function handleNewAnalysis() {
     currentSessionId = generateSessionId();
     currentResponse = null;
     redactedWords.clear();
-    highlightedSpan = null;
+    selectedDecisionId = null;
+    dismissedQuestions.clear();
+    selectedQuestionOptions = {};
+    hiddenScopeDecisions = {};
+    appState.editedBriefFields = {};
+    appState.editedBriefLabels = {};
+    appState.changeLog = [];
+    inputSection?.classList.remove("compact");
     resultsSection.classList.add("hidden");
     requestInput.focus();
 }
 
 function handleTrySample() {
-    const sampleText = "Build a modern website quickly for my startup. Need it to look professional and load fast. Budget around $2000. Must have user login and payment integration. Email me at john@example.com when ready.";
-    requestInput.value = sampleText;
+    requestInput.value = SAMPLES[sampleIndex % SAMPLES.length];
+    sampleIndex += 1;
     updateCharCount();
     validateInput();
     requestInput.focus();
@@ -455,28 +510,31 @@ function handleTrySample() {
 async function handleClearData() {
     if (confirm("Clear all saved data? This will remove the current analysis from your browser.")) {
         await clearAnalysisFromDB();
+        requestInput.value = "";
+        updateCharCount();
+        validateInput();
         handleNewAnalysis();
         statusLine.classList.add("hidden");
         announce("Data cleared");
+        Toast.show("Saved data cleared");
     }
 }
 
 function handleAIToggle() {
     aiOptIn = aiToggle.checked;
-
     if (aiOptIn) {
-        // Open AI preview modal
         openAIPreviewModal();
     } else {
-        // Just update the analyse call to not use AI
         announce("AI enhanced analysis disabled");
     }
 }
 
 async function openAIPreviewModal() {
-    const text = requestInput.value.trim();
+    const text = requestInput.value.trim() || currentResponse?.masked_text || "";
     if (!text) {
         aiToggle.checked = false;
+        aiOptIn = false;
+        Toast.show("Paste a request first to preview AI data");
         return;
     }
 
@@ -488,12 +546,7 @@ async function openAIPreviewModal() {
 
         const response = await callAIPreviewAPI(text);
         const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.detail || `HTTP ${response.status}`);
-        }
-
-        renderAIPreview(data);
+        renderAIPreview(data, text);
     } catch (error) {
         console.error("AI preview error:", error);
         aiPreviewMaskedText.textContent = "Failed to load preview: " + error.message;
@@ -501,66 +554,60 @@ async function openAIPreviewModal() {
 }
 
 function closeAIPreviewModal() {
-    aiPreviewModal.close();
+    if (aiPreviewModal.open) aiPreviewModal.close();
     aiToggle.checked = false;
     aiOptIn = false;
 }
 
 async function sendToAIProvider() {
-    if (!currentResponse) {
-        // Need to analyse first with AI
-        closeAIPreviewModal();
-        aiToggle.checked = true;
-        aiOptIn = true;
+    if (aiPreviewModal.open) aiPreviewModal.close();
+    aiToggle.checked = true;
+    aiOptIn = true;
+    if (requestInput.value.trim()) {
         await handleAnalyse();
-        return;
+    } else {
+        Toast.show("Paste or edit request text to re-analyse with AI");
     }
-
-    closeAIPreviewModal();
-    // The analysis was already done with ai_opt_in=true in the preview
-    // But we need to re-run with ai_opt_in=true if we haven't already
-    await handleAnalyse();
 }
 
-function renderAIPreview(data) {
-    // Masked text
-    aiPreviewMaskedText.textContent = data.masked_text;
+function renderAIPreview(data, fallbackText) {
+    aiPreviewMaskedText.textContent = data.masked_text || currentResponse?.masked_text || fallbackText;
 
-    // Redactions
     aiPreviewRedactions.textContent = "";
-    if (data.redactions && data.redactions.length > 0) {
-        for (const redaction of data.redactions) {
+    const redactions = data.redactions || currentResponse?.redactions || [];
+    if (redactions.length > 0) {
+        for (const r of redactions) {
             const li = document.createElement("li");
-            li.textContent = `${redaction.kind}: ${redaction.placeholder} (chars ${redaction.start}–${redaction.end})`;
+            li.textContent = `${r.kind}: ${r.placeholder} (chars ${r.start}–${r.end})`;
             aiPreviewRedactions.appendChild(li);
         }
     } else {
         const li = document.createElement("li");
         li.textContent = "No PII detected";
-        li.style.color = "var(--color-text-light)";
-        li.style.fontStyle = "italic";
         aiPreviewRedactions.appendChild(li);
     }
 
-    // Questions
     aiPreviewQuestions.textContent = "";
-    if (data.questions && data.questions.length > 0) {
-        for (const question of data.questions) {
+    const qs = data.questions || currentResponse?.questions || [];
+    if (qs.length > 0) {
+        for (const q of qs) {
             const li = document.createElement("li");
-            const textDiv = document.createElement("div");
-            textDiv.className = "question-text";
-            textDiv.textContent = question.text;
-
-            if (question.source === "ai") {
+            const div = document.createElement("div");
+            div.className = "question-text";
+            div.textContent = q.text;
+            if (q.source === "ai") {
                 const badge = document.createElement("span");
                 badge.className = "ai-suggested-badge";
                 badge.textContent = "AI-suggested";
-                textDiv.appendChild(badge);
+                div.appendChild(badge);
             }
-
-            li.appendChild(textDiv);
+            li.appendChild(div);
             aiPreviewQuestions.appendChild(li);
         }
+    } else {
+        const li = document.createElement("li");
+        li.textContent = "No pending questions — AI will review extracted decisions.";
+        aiPreviewQuestions.appendChild(li);
     }
 }
 
@@ -568,13 +615,13 @@ function updateStatusLine(meta) {
     statusLine.textContent = "";
     statusLine.classList.remove("hidden");
 
-    // Engine badge
     const engineBadge = document.createElement("span");
-    engineBadge.className = "status-badge engine";
-    engineBadge.textContent = meta.engine === "rules+ai" ? "AI Enhanced" : "Rules Only";
+    engineBadge.className = meta.engine === "rules+ai" ? "status-badge ai" : "status-badge engine";
+    engineBadge.textContent = meta.engine === "rules+ai"
+        ? `Analysed with: rules + AI${meta.ai_model ? ` (${meta.ai_model})` : ""}`
+        : "Analysed with: rules only";
     statusLine.appendChild(engineBadge);
 
-    // Warnings
     if (meta.warnings && meta.warnings.length > 0) {
         for (const warning of meta.warnings) {
             const warnBadge = document.createElement("span");
@@ -583,263 +630,263 @@ function updateStatusLine(meta) {
             statusLine.appendChild(warnBadge);
         }
     }
-
-    // AI unavailable notice
-    if (meta.engine === "rules" && meta.warnings && meta.warnings.some(w => w.toLowerCase().includes("ai"))) {
-        const aiBadge = document.createElement("span");
-        aiBadge.className = "status-badge ai";
-        aiBadge.textContent = "AI unavailable: rules only";
-        statusLine.appendChild(aiBadge);
-    }
 }
 
-// Tab handling
 function handleTabClick(event) {
     const btn = event.target.closest(".tab-btn");
     if (!btn) return;
-
     const tabName = btn.dataset.tab;
     if (!tabName || tabName === activeTab) return;
+    switchTab(tabName);
+}
 
-    // Update button states
-    tabNav.querySelectorAll(".tab-btn").forEach(b => {
-        b.classList.remove("active");
-        b.setAttribute("aria-selected", "false");
+function switchTab(tabName) {
+    tabNav.querySelectorAll(".tab-btn").forEach((b) => {
+        const isTarget = b.dataset.tab === tabName;
+        b.classList.toggle("active", isTarget);
+        b.setAttribute("aria-selected", isTarget ? "true" : "false");
     });
-    btn.classList.add("active");
-    btn.setAttribute("aria-selected", "true");
 
-    // Update panel visibility
-    Object.keys(tabPanels).forEach(key => {
+    Object.keys(tabPanels).forEach((key) => {
         const panel = tabPanels[key];
-        if (key === tabName) {
-            panel.hidden = false;
-            panel.classList.add("active");
-        } else {
-            panel.hidden = true;
-            panel.classList.remove("active");
-        }
+        const isTarget = key === tabName;
+        panel.hidden = !isTarget;
+        panel.classList.toggle("active", isTarget);
     });
 
     activeTab = tabName;
     announce(`Switched to ${tabName} tab`);
 }
 
-// Rendering functions
 function renderResults(data) {
+    if (!data) return;
+    renderDetectedDomains(data.detected_domains || []);
+    renderRedactionsSummary(data.redactions || []);
     renderMaskedText(data);
-    renderPoints(data.points);
-    renderHiddenScope(data.hidden_scope);
-    renderQuestions(data.questions);
-    renderBrief(data.brief);
+    renderPoints(data.points || [], data.brief?.fields || []);
+    renderHiddenScope(data.hidden_scope || []);
+    renderQuestions(data.questions || []);
+    renderBrief(data.brief || null);
+    renderChangeLog(appState.changeLog);
 
-    // Show merge section after successful analysis
     const mergeSection = document.getElementById("merge-section");
-    if (mergeSection) {
-        mergeSection.hidden = false;
-    }
+    if (mergeSection) mergeSection.hidden = false;
 
-    // Update app state for new modules
     updateAppStateFromResponse(data);
 }
 
+function renderDetectedDomains(domains) {
+    if (!detectedDomainsEl) return;
+    detectedDomainsEl.textContent = "";
+    for (const dom of domains) {
+        const chip = document.createElement("span");
+        chip.className = "domain-chip";
+        chip.textContent = `Domain: ${dom}`;
+        detectedDomainsEl.appendChild(chip);
+    }
+}
+
+function renderRedactionsSummary(redactions) {
+    if (!redactionsSummaryEl) return;
+    redactionsSummaryEl.textContent = "";
+    if (!redactions || redactions.length === 0) {
+        const pill = document.createElement("span");
+        pill.className = "redaction-pill";
+        pill.textContent = "PII check: none detected";
+        redactionsSummaryEl.appendChild(pill);
+        return;
+    }
+    for (const r of redactions) {
+        const pill = document.createElement("span");
+        pill.className = "redaction-pill";
+        pill.textContent = `${r.kind}: ${r.placeholder}`;
+        redactionsSummaryEl.appendChild(pill);
+    }
+}
+
 function renderMaskedText(data) {
-    let text = data.masked_text;
-    const redactions = data.redactions || [];
+    const text = data.masked_text || "";
+    const spans = (data.points || [])
+        .filter((p) => p.exact_text_span && p.exact_text_span.start < p.exact_text_span.end)
+        .map((p) => ({
+            decisionId: p.decision_id,
+            start: p.exact_text_span.start,
+            end: p.exact_text_span.end,
+        }))
+        .sort((a, b) => a.start - b.start);
 
-    // Sort redactions by start position
-    redactions.sort((a, b) => a.start - b.end);
-
-    maskedTextEl.textContent = text;
-
-    // Store redaction info for click handling
-    maskedTextEl.dataset.redactions = JSON.stringify(redactions);
-}
-
-function handleMaskedTextClick(event) {
-    const target = event.target;
-    if (target === maskedTextEl) {
-        // Clicked on the text area itself, find word at position
-        const range = document.caretRangeFromPoint(event.clientX, event.clientY);
-        if (range) {
-            const textNode = range.startContainer;
-            if (textNode.nodeType === Node.TEXT_NODE) {
-                const text = textNode.textContent;
-                const offset = range.startOffset;
-
-                // Find word boundaries
-                let start = offset;
-                while (start > 0 && /\w/.test(text[start - 1])) start--;
-                let end = offset;
-                while (end < text.length && /\w/.test(text[end])) end++;
-
-                if (start < end) {
-                    const word = text.slice(start, end);
-                    // Check if capitalized (first letter uppercase, rest lowercase or mixed)
-                    if (/^[A-Z][a-zA-Z]*$/.test(word) && word.length > 2) {
-                        toggleRedaction(word, textNode, start, end);
-                    }
-                }
-            }
-        }
-    }
-}
-
-function toggleRedaction(word, textNode, start, end) {
-    const fullText = maskedTextEl.textContent;
-    const globalStart = getGlobalOffset(textNode, start);
-    const globalEnd = getGlobalOffset(textNode, end);
-
-    if (redactedWords.has(word)) {
-        redactedWords.delete(word);
-    } else {
-        redactedWords.add(word);
-    }
-
-    // Re-render with redactions applied
-    renderMaskedTextWithRedactions(fullText, redactedWords);
-}
-
-function getGlobalOffset(textNode, localOffset) {
-    // Walk previous siblings to find global offset
-    let offset = localOffset;
-    let node = textNode.previousSibling;
-    while (node) {
-        if (node.nodeType === Node.TEXT_NODE) {
-            offset += node.textContent.length;
-        } else if (node.textContent) {
-            offset += node.textContent.length;
-        }
-        node = node.previousSibling;
-    }
-    return offset;
-}
-
-function renderMaskedTextWithRedactions(text, redactedWordsSet) {
-    // Clear and rebuild with redactions marked
     maskedTextEl.textContent = "";
 
-    // Simple approach: split by word boundaries and wrap redacted words
-    const words = text.split(/(\b\w+\b)/);
-    const fragment = document.createDocumentFragment();
-
-    for (const word of words) {
-        if (redactedWordsSet.has(word) && /^[A-Z][a-zA-Z]*$/.test(word)) {
-            const span = document.createElement("span");
-            span.className = "redaction";
-            span.textContent = "[REDACTED]";
-            span.title = `Redacted: ${word}`;
-            fragment.appendChild(span);
-        } else {
-            fragment.appendChild(document.createTextNode(word));
+    // Build non-overlapping segments for highlights
+    const nonOverlapping = [];
+    let cursor = 0;
+    for (const s of spans) {
+        if (s.start >= cursor && s.end <= text.length) {
+            nonOverlapping.push(s);
+            cursor = s.end;
         }
+    }
+
+    const fragment = document.createDocumentFragment();
+    let pos = 0;
+    for (const s of nonOverlapping) {
+        if (s.start > pos) {
+            appendTextWithRedactions(fragment, text.slice(pos, s.start));
+        }
+        const mark = document.createElement("mark");
+        mark.className = s.decisionId === selectedDecisionId ? "highlight active" : "highlight";
+        mark.dataset.decisionId = s.decisionId;
+        mark.textContent = text.slice(s.start, s.end);
+        fragment.appendChild(mark);
+        pos = s.end;
+    }
+    if (pos < text.length) {
+        appendTextWithRedactions(fragment, text.slice(pos));
     }
 
     maskedTextEl.appendChild(fragment);
 }
 
-// Highlight span in masked text (called when clicking a point)
-function highlightSpanInMaskedText(start, end) {
-    // Clear previous highlight
-    clearHighlightInMaskedText();
-
-    const text = maskedTextEl.textContent;
-    if (start < 0 || end > text.length || start >= end) return;
-
-    // Rebuild masked text with highlight
-    maskedTextEl.textContent = "";
-
-    const before = document.createTextNode(text.slice(0, start));
-    const highlight = document.createElement("span");
-    highlight.className = "highlighted";
-    highlight.textContent = text.slice(start, end);
-    const after = document.createTextNode(text.slice(end));
-
-    maskedTextEl.appendChild(before);
-    maskedTextEl.appendChild(highlight);
-    maskedTextEl.appendChild(after);
-
-    highlightedSpan = { start, end };
-
-    // Scroll into view
-    highlight.scrollIntoView({ behavior: "smooth", block: "center" });
+function appendTextWithRedactions(parent, segment) {
+    const parts = segment.split(/(\[(?:EMAIL|PHONE|URL|UPI|HANDLE|NUMBER)_\d+\]|\b\w+\b)/);
+    for (const part of parts) {
+        if (!part) continue;
+        if (/^\[(?:EMAIL|PHONE|URL|UPI|HANDLE|NUMBER)_\d+\]$/.test(part)) {
+            const span = document.createElement("span");
+            span.className = "redaction";
+            span.textContent = part;
+            parent.appendChild(span);
+        } else if (redactedWords.has(part)) {
+            const span = document.createElement("span");
+            span.className = "redaction";
+            span.textContent = "[REDACTED]";
+            span.title = `Click to restore: ${part}`;
+            span.dataset.originalWord = part;
+            parent.appendChild(span);
+        } else {
+            parent.appendChild(document.createTextNode(part));
+        }
+    }
 }
 
-function clearHighlightInMaskedText() {
-    if (!highlightedSpan) return;
+function handleMaskedTextClick(event) {
+    const mark = event.target.closest("mark.highlight");
+    if (mark) {
+        const decisionId = mark.dataset.decisionId;
+        selectPointRow(decisionId);
+        return;
+    }
 
-    const text = maskedTextEl.textContent;
-    maskedTextEl.textContent = text;
-    highlightedSpan = null;
+    const redactedSpan = event.target.closest("span.redaction[data-original-word]");
+    if (redactedSpan) {
+        redactedWords.delete(redactedSpan.dataset.originalWord);
+        renderMaskedText(currentResponse);
+        return;
+    }
+
+    const range = document.caretRangeFromPoint
+        ? document.caretRangeFromPoint(event.clientX, event.clientY)
+        : null;
+    if (range && range.startContainer.nodeType === Node.TEXT_NODE) {
+        const text = range.startContainer.textContent;
+        const offset = range.startOffset;
+        let start = offset;
+        while (start > 0 && /\w/.test(text[start - 1])) start--;
+        let end = offset;
+        while (end < text.length && /\w/.test(text[end])) end++;
+
+        if (start < end) {
+            const word = text.slice(start, end);
+            if (/^[A-Z][a-zA-Z]*$/.test(word) && word.length > 2) {
+                redactedWords.add(word);
+                renderMaskedText(currentResponse);
+                announce(`Redacted ${word}`);
+            }
+        }
+    }
 }
 
-// Click on masked text highlight -> find corresponding point
-function handleMaskedTextHighlightClick(event) {
-    // This would need more complex logic to map back to points
-    // For now, clicking a highlighted word just removes the highlight
-    clearHighlightInMaskedText();
+function selectPointRow(decisionId) {
+    selectedDecisionId = decisionId;
+    if (activeTab !== "points") {
+        switchTab("points");
+    }
+    renderMaskedText(currentResponse);
+    pointsTableBody.querySelectorAll("tr").forEach((tr) => {
+        const isSel = tr.dataset.decisionId === decisionId;
+        tr.classList.toggle("selected", isSel);
+        if (isSel) tr.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    const activeMark = maskedTextEl.querySelector("mark.highlight.active");
+    if (activeMark) {
+        activeMark.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
 }
 
-function renderPoints(points) {
+function formatDecisionLabel(decisionId, fieldLabelMap) {
+    if (fieldLabelMap.has(decisionId)) return fieldLabelMap.get(decisionId);
+    return decisionId.split(".").pop().replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function renderPoints(points, briefFieldsList) {
     pointsTableBody.textContent = "";
+    const fieldLabelMap = new Map((briefFieldsList || []).map((f) => [f.decision_id, f.label]));
 
-    const statusOrder = {
-        "Confirmed": 0,
-        "Unclear": 1,
-        "Needs confirmation": 2,
-        "Missing": 3,
-    };
-
-    const sortedPoints = [...points].sort((a, b) =>
-        (statusOrder[a.verification_status] || 99) - (statusOrder[b.verification_status] || 99)
+    const statusOrder = { "Confirmed": 0, "Unclear": 1, "Needs confirmation": 2, "Missing": 3 };
+    const sortedPoints = [...points].sort(
+        (a, b) => (statusOrder[a.verification_status] ?? 99) - (statusOrder[b.verification_status] ?? 99)
     );
 
     for (const point of sortedPoints) {
         const row = document.createElement("tr");
         row.dataset.decisionId = point.decision_id;
+        row.tabIndex = 0;
+        if (point.decision_id === selectedDecisionId) row.classList.add("selected");
 
-        // Make row clickable for highlighting
-        row.style.cursor = "pointer";
-        row.addEventListener("click", () => {
+        const handleSelect = () => {
             if (point.exact_text_span) {
-                highlightSpanInMaskedText(point.exact_text_span.start, point.exact_text_span.end);
-                // Also switch to points tab if not active
-                if (activeTab !== "points") {
-                    const tabBtn = tabNav.querySelector('[data-tab="points"]');
-                    if (tabBtn) tabBtn.click();
-                }
+                selectPointRow(point.decision_id);
             } else {
-                announce(`No source text for ${point.decision_id}`);
+                selectedDecisionId = point.decision_id;
+                renderPoints(points, briefFieldsList);
+                announce(`No source quote for ${point.decision_id}`);
+            }
+        };
+        row.addEventListener("click", handleSelect);
+        row.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                handleSelect();
             }
         });
 
-        // Decision ID
         const decisionCell = document.createElement("td");
-        decisionCell.textContent = point.decision_id;
-        decisionCell.style.fontFamily = "var(--font-mono)";
-        decisionCell.style.fontSize = "var(--font-size-xs)";
+        decisionCell.textContent = formatDecisionLabel(point.decision_id, fieldLabelMap);
         row.appendChild(decisionCell);
 
-        // Status badge
         const statusCell = document.createElement("td");
         const statusBadge = document.createElement("span");
-        statusBadge.className = `status-badge status-${point.verification_status.toLowerCase().replace(" ", "-")}`;
+        statusBadge.className = `status-badge status-${point.verification_status.toLowerCase().replace(/\s+/g, "-")}`;
         statusBadge.textContent = point.verification_status;
         statusCell.appendChild(statusBadge);
+        if (point.source === "reply" || point.source === "client_response") {
+            const ansBadge = document.createElement("span");
+            ansBadge.className = "client-answer-badge";
+            ansBadge.textContent = "Client answer";
+            statusCell.appendChild(ansBadge);
+        }
         row.appendChild(statusCell);
 
-        // Extracted value
         const valueCell = document.createElement("td");
         valueCell.textContent = point.extracted_value || "—";
-        if (point.extracted_value) {
-            valueCell.style.fontFamily = "var(--font-mono)";
-            valueCell.style.fontSize = "var(--font-size-xs)";
-        } else {
-            valueCell.style.color = "var(--color-text-light)";
+        if (point.modality && point.modality !== "none") {
+            const modTag = document.createElement("span");
+            modTag.className = "modality-tag";
+            modTag.textContent = point.modality;
+            valueCell.appendChild(modTag);
         }
         row.appendChild(valueCell);
 
-        // Source text span
         const sourceCell = document.createElement("td");
         if (point.exact_text_span) {
             const span = document.createElement("span");
@@ -848,15 +895,11 @@ function renderPoints(points) {
             sourceCell.appendChild(span);
         } else {
             sourceCell.textContent = "—";
-            sourceCell.style.color = "var(--color-text-light)";
         }
         row.appendChild(sourceCell);
 
-        // Note
         const noteCell = document.createElement("td");
         noteCell.textContent = point.note || "—";
-        noteCell.style.fontSize = "var(--font-size-sm)";
-        noteCell.style.color = "var(--color-text-muted)";
         row.appendChild(noteCell);
 
         pointsTableBody.appendChild(row);
@@ -873,19 +916,17 @@ function renderHiddenScope(hiddenScope) {
     hiddenScopeCard.classList.remove("hidden");
     hiddenScopeList.textContent = "";
 
-    for (const item of hiddenScope) {
+    hiddenScope.forEach((item, index) => {
         const li = document.createElement("li");
 
         const triggerDiv = document.createElement("div");
         triggerDiv.className = "hidden-scope-trigger";
-        // Highlight the trigger text
-        const triggerText = document.createTextNode(`Trigger: "`);
-        triggerDiv.appendChild(triggerText);
+        triggerDiv.appendChild(document.createTextNode('Trigger: "'));
         const highlight = document.createElement("span");
         highlight.className = "source-highlight";
         highlight.textContent = item.trigger_span.text;
         triggerDiv.appendChild(highlight);
-        triggerDiv.appendChild(document.createTextNode(`"`));
+        triggerDiv.appendChild(document.createTextNode('"'));
         li.appendChild(triggerDiv);
 
         if (item.implications && item.implications.length > 0) {
@@ -904,50 +945,110 @@ function renderHiddenScope(hiddenScope) {
         questionDiv.textContent = item.question;
         li.appendChild(questionDiv);
 
+        const actionsDiv = document.createElement("div");
+        actionsDiv.className = "hidden-scope-actions";
+
+        const decision = hiddenScopeDecisions[index];
+        const addBtn = document.createElement("button");
+        addBtn.type = "button";
+        addBtn.className = decision === "added" ? "btn btn-primary" : "btn btn-secondary";
+        addBtn.textContent = decision === "added" ? "Added to questions" : "Ask client";
+        addBtn.disabled = decision === "added";
+        addBtn.addEventListener("click", () => {
+            hiddenScopeDecisions[index] = "added";
+            const exists = (appState.questions || []).some((q) => q.text === item.question);
+            if (!exists) {
+                appState.questions.push({
+                    decision_id: `scope.${item.trigger_span.text.toLowerCase().replace(/\W+/g, "_")}`,
+                    text: item.question,
+                    priority: "Important",
+                    reason: `Asked because "${item.trigger_span.text}" implies ${(item.implications || []).join(", ")}.`,
+                    options: ["Include all", "Exclude for now", "Discuss in detail"],
+                    source: "rules",
+                });
+                if (currentResponse) currentResponse.questions = appState.questions;
+                renderQuestions(appState.questions);
+            }
+            renderHiddenScope(hiddenScope);
+            Toast.show("Added to client questions");
+        });
+
+        const skipBtn = document.createElement("button");
+        skipBtn.type = "button";
+        skipBtn.className = "btn btn-secondary";
+        skipBtn.textContent = decision === "skipped" ? "Dismissed" : "Not needed";
+        skipBtn.disabled = decision === "skipped";
+        skipBtn.addEventListener("click", () => {
+            hiddenScopeDecisions[index] = "skipped";
+            renderHiddenScope(hiddenScope);
+            Toast.show("Implied work marked not needed");
+        });
+
+        actionsDiv.appendChild(addBtn);
+        actionsDiv.appendChild(skipBtn);
+        li.appendChild(actionsDiv);
+
         hiddenScopeList.appendChild(li);
-    }
+    });
 }
 
 function renderQuestions(questions) {
     questionsList.textContent = "";
+    const activeQs = (questions || []).filter((q) => !dismissedQuestions.has(q.decision_id));
 
-    if (questions.length === 0) {
+    if (!questions || questions.length === 0) {
         questionCount.textContent = "No questions";
         return;
     }
 
-    questionCount.textContent = `${questions.length} question${questions.length !== 1 ? "s" : ""}`;
+    questionCount.textContent = `${activeQs.length} active of ${questions.length} question${questions.length !== 1 ? "s" : ""}`;
 
     for (const question of questions) {
         const li = document.createElement("li");
-        li.className = "question";
+        const isDismissed = dismissedQuestions.has(question.decision_id);
+        li.className = isDismissed ? "question dismissed" : "question";
         li.dataset.decisionId = question.decision_id;
+
+        const headerDiv = document.createElement("div");
+        headerDiv.className = "question-header";
+
+        const metaDiv = document.createElement("div");
+        metaDiv.className = "question-meta";
+
+        const prioritySlug = (question.priority || "Important").toLowerCase().replace(/\s+/g, "-");
+        const priorityBadge = document.createElement("span");
+        priorityBadge.className = `priority-badge priority-${prioritySlug}`;
+        priorityBadge.textContent = question.priority || "Important";
+        metaDiv.appendChild(priorityBadge);
+
+        if (question.source === "ai") {
+            const aiBadge = document.createElement("span");
+            aiBadge.className = "ai-suggested-badge";
+            aiBadge.textContent = "AI-suggested";
+            metaDiv.appendChild(aiBadge);
+        }
+
+        headerDiv.appendChild(metaDiv);
+
+        const naBtn = document.createElement("button");
+        naBtn.type = "button";
+        naBtn.className = "question-na-btn";
+        naBtn.textContent = isDismissed ? "Restore" : "N/A";
+        naBtn.setAttribute("aria-label", `${isDismissed ? "Restore" : "Dismiss"} question about ${question.decision_id}`);
+        naBtn.addEventListener("click", () => {
+            if (dismissedQuestions.has(question.decision_id)) {
+                dismissedQuestions.delete(question.decision_id);
+            } else {
+                dismissedQuestions.add(question.decision_id);
+            }
+            renderQuestions(questions);
+        });
+        headerDiv.appendChild(naBtn);
+        li.appendChild(headerDiv);
 
         const textDiv = document.createElement("div");
         textDiv.className = "question-text";
         textDiv.textContent = question.text;
-
-        if (question.source === "ai") {
-            const badge = document.createElement("span");
-            badge.className = "ai-suggested-badge";
-            badge.textContent = "AI-suggested";
-            textDiv.appendChild(badge);
-        }
-
-        // N/A dismiss button
-        const naBtn = document.createElement("button");
-        naBtn.className = "question-na-btn";
-        naBtn.textContent = "N/A";
-        naBtn.setAttribute("aria-label", `Dismiss question about ${question.decision_id}`);
-        naBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            li.classList.add("dismissed");
-            naBtn.disabled = true;
-            naBtn.textContent = "Dismissed";
-            announce("Question dismissed");
-        });
-        textDiv.appendChild(naBtn);
-
         li.appendChild(textDiv);
 
         const reasonDiv = document.createElement("div");
@@ -959,16 +1060,46 @@ function renderQuestions(questions) {
             const optionsDiv = document.createElement("div");
             optionsDiv.className = "question-options";
             for (const option of question.options) {
-                const optionSpan = document.createElement("span");
-                optionSpan.className = "question-option";
-                optionSpan.textContent = option;
-                optionsDiv.appendChild(optionSpan);
+                const optionBtn = document.createElement("button");
+                optionBtn.type = "button";
+                const isSelected = selectedQuestionOptions[question.decision_id] === option;
+                optionBtn.className = isSelected ? "question-option selected" : "question-option";
+                optionBtn.textContent = option;
+                optionBtn.addEventListener("click", () => resolveVagueOption(question, option));
+                optionsDiv.appendChild(optionBtn);
             }
             li.appendChild(optionsDiv);
         }
 
         questionsList.appendChild(li);
     }
+}
+
+function resolveVagueOption(question, option) {
+    selectedQuestionOptions[question.decision_id] = option;
+    appState.editedBriefFields[question.decision_id] = option;
+
+    const field = appState.brief?.fields?.find((f) => f.decision_id === question.decision_id);
+    if (field) {
+        const oldVal = field.value;
+        const oldStatus = field.status;
+        field.value = option;
+        field.status = "Needs confirmation";
+        appState.changeLog.unshift({
+            label: field.label,
+            oldStatus,
+            newStatus: "Resolved (tentative)",
+            oldValue: oldVal,
+            newValue: option,
+            source: "Quick option",
+        });
+    }
+
+    renderQuestions(appState.questions);
+    renderBrief(appState.brief);
+    renderChangeLog(appState.changeLog);
+    if (currentResponse) saveAnalysisToDB(currentResponse);
+    Toast.show(`Selected "${option}" for ${field?.label || question.decision_id}`);
 }
 
 function renderBrief(brief) {
@@ -981,53 +1112,45 @@ function renderBrief(brief) {
     briefFields.textContent = "";
     checklistItems.textContent = "";
 
-    const statusOrder = {
-        "Confirmed": 0,
-        "Unclear": 1,
-        "Needs confirmation": 2,
-        "Missing": 3,
-    };
-
-    const sortedFields = [...brief.fields].sort((a, b) =>
-        (statusOrder[a.status] || 99) - (statusOrder[b.status] || 99)
+    const statusOrder = { "Confirmed": 0, "Unclear": 1, "Needs confirmation": 2, "Missing": 3 };
+    const sortedFields = [...(brief.fields || [])].sort(
+        (a, b) => (statusOrder[a.status] ?? 99) - (statusOrder[b.status] ?? 99)
     );
-
-    // Get current tone from tone selector
-    const tone = window._toneSelector?.getTone?.() || "professional";
 
     for (const field of sortedFields) {
         const dt = document.createElement("dt");
-        dt.textContent = window._toneSelector?.getFieldLabel?.(field.decision_id) || field.label;
+        dt.className = "brief-field-label";
+        dt.dataset.field = field.decision_id;
+        const customLabel = appState.editedBriefLabels[field.decision_id];
+        dt.textContent = customLabel || window._toneSelector?.getFieldLabel?.(field.decision_id, field.label) || field.label;
         briefFields.appendChild(dt);
 
         const dd = document.createElement("dd");
-        dd.className = `brief-field status-${field.status.toLowerCase().replace(" ", "-")}`;
-        dd.setAttribute("data-field", field.decision_id);
-        dd.setAttribute("data-editable", field.status !== "Confirmed" ? "true" : "false");
+        const editedVal = appState.editedBriefFields[field.decision_id];
+        const effectiveValue = editedVal ?? field.value;
+        const statusSlug = field.status.toLowerCase().replace(/\s+/g, "-");
 
-        // Format value based on tone
-        const formattedValue = window._toneSelector?.formatValue?.(field.decision_id, field.value) || field.value;
+        dd.className = `brief-field status-${statusSlug}`;
+        dd.dataset.field = field.decision_id;
+        dd.dataset.rawValue = effectiveValue;
+        dd.dataset.editable = "true";
+
+        const formattedValue = editedVal
+            ? editedVal
+            : (window._toneSelector?.formatValue?.(field.decision_id, effectiveValue, field.status) || effectiveValue);
         dd.textContent = formattedValue;
 
-        // Show user-edit badge if field was edited
-        if (appState.editedBriefFields[field.decision_id]) {
+        if (editedVal) {
             dd.classList.add("user-edited");
             const badge = document.createElement("span");
             badge.className = "user-edit-badge";
-            badge.textContent = "user edit";
+            badge.textContent = "edited";
             dd.appendChild(badge);
-        }
-
-        // Make editable for non-Confirmed fields (handled by BriefActions via click)
-        if (field.status !== "Confirmed") {
-            dd.setAttribute("data-decision-id", field.decision_id);
-            dd.setAttribute("data-original-value", field.value);
         }
 
         briefFields.appendChild(dd);
     }
 
-    // Checklist
     if (brief.checklist && brief.checklist.length > 0) {
         for (const item of brief.checklist) {
             const li = document.createElement("li");
@@ -1037,106 +1160,54 @@ function renderBrief(brief) {
     } else {
         const li = document.createElement("li");
         li.textContent = "No confirmed items yet";
-        li.style.color = "var(--color-text-light)";
-        li.style.fontStyle = "italic";
         checklistItems.appendChild(li);
     }
 }
 
-function handleBriefEdit(event) {
-    const dd = event.target.closest("dd[contenteditable]");
-    if (dd) {
-        dd.classList.add("user-edit");
+function renderChangeLog(entries) {
+    if (!changeLogSection || !changeLogList) return;
+    changeLogList.textContent = "";
+    if (!entries || entries.length === 0) {
+        changeLogSection.classList.add("hidden");
+        return;
+    }
+    changeLogSection.classList.remove("hidden");
+    for (const entry of entries) {
+        const li = document.createElement("li");
+        li.className = "change-log-item";
+        li.textContent = `${entry.label}: ${entry.oldValue} (${entry.oldStatus}) -> ${entry.newValue} (${entry.newStatus}) [${entry.source}]`;
+        changeLogList.appendChild(li);
     }
 }
 
-function handleBriefFieldBlur(event) {
-    const dd = event.target;
-    const newValue = dd.textContent.trim();
-    const originalValue = dd.dataset.originalValue;
-    const decisionId = dd.dataset.decisionId;
-
-    if (newValue !== originalValue && newValue !== "") {
-        dd.classList.add("user-edit");
-        // Update the current response
-        if (currentResponse && currentResponse.brief && currentResponse.brief.fields) {
-            const field = currentResponse.brief.fields.find(f => f.decision_id === decisionId);
-            if (field) {
-                field.value = newValue;
-                field.status = "Needs confirmation";
-                field.userEdited = true;
-            }
-        }
-        announce(`Brief field updated: ${dd.previousElementSibling?.textContent || decisionId}`);
-    }
-}
-
-function handleBriefFieldKeydown(event) {
-    if (event.key === "Enter") {
-        event.preventDefault();
-        event.target.blur();
-    }
-}
-
-// Copy/Download functions
 function copyQuestions() {
-    if (!currentResponse || !currentResponse.questions) return;
+    const questions = (appState.questions || []).filter((q) => !dismissedQuestions.has(q.decision_id));
+    if (questions.length === 0) {
+        Toast.show("No active questions to copy");
+        return;
+    }
 
-    const lines = currentResponse.questions.map((q, i) =>
-        `${i + 1}. ${q.text}\n   Reason: ${q.reason}\n   Priority: ${q.priority}`
-    );
-    const text = lines.join("\n\n");
+    const tone = questionToneSelect?.value || "email";
+    let text = "";
+
+    if (tone === "email") {
+        const body = questions.map((q, i) => `${i + 1}. [${q.priority}] ${q.text}\n   (${q.reason})`).join("\n\n");
+        text = `Hi,\n\nThanks for sharing your project details. Before I prepare the final plan, could you clarify these points?\n\n${body}\n\nBest regards`;
+    } else if (tone === "chat") {
+        const body = questions.map((q, i) => `${i + 1}) ${q.text} [${q.priority}]`).join("\n");
+        text = `Quick questions before we start:\n${body}`;
+    } else {
+        text = questions.map((q) => `- ${q.text}`).join("\n");
+    }
 
     navigator.clipboard.writeText(text).then(() => {
+        Toast.show(`Questions copied (${tone} format)`);
         announce("Questions copied to clipboard");
     }).catch(() => {
-        announce("Failed to copy questions");
+        Toast.show("Failed to copy questions");
     });
 }
 
-function copyBrief() {
-    if (!currentResponse || !currentResponse.brief) return;
-
-    const fields = currentResponse.brief.fields.map(f =>
-        `${f.label}: ${f.value} (${f.status})`
-    ).join("\n");
-
-    const checklist = currentResponse.brief.checklist.map(c => `- ${c}`).join("\n");
-
-    const text = `DRAFT BRIEF\n${"=".repeat(40)}\n\n${fields}\n\nConfirmed Checklist:\n${checklist}`;
-
-    navigator.clipboard.writeText(text).then(() => {
-        announce("Brief copied to clipboard");
-    }).catch(() => {
-        announce("Failed to copy brief");
-    });
-}
-
-function downloadBrief() {
-    if (!currentResponse || !currentResponse.brief) return;
-
-    const fields = currentResponse.brief.fields.map(f =>
-        `- **${f.label}**: ${f.value} (${f.status})`
-    ).join("\n");
-
-    const checklist = currentResponse.brief.checklist.map(c => `- [x] ${c}`).join("\n");
-
-    const meta = currentResponse.meta || {};
-    const date = new Date().toISOString().split("T")[0];
-
-    const markdown = `# Project Brief\n\n**Generated:** ${date}\n**Engine:** ${meta.engine || "rules"}\n${meta.warnings && meta.warnings.length > 0 ? `**Warnings:** ${meta.warnings.join(", ")}\n` : ""}\n## Details\n\n${fields}\n\n## Confirmed Checklist\n\n${checklist}`;
-
-    const blob = new Blob([markdown], { type: "text/markdown" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `brief-${date}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
-    announce("Brief downloaded as Markdown");
-}
-
-// Accessibility: announce to screen readers
 function announce(message) {
     const liveRegion = document.createElement("div");
     liveRegion.setAttribute("role", "status");
@@ -1147,5 +1218,4 @@ function announce(message) {
     setTimeout(() => liveRegion.remove(), 1000);
 }
 
-// Initialize on DOM ready
 document.addEventListener("DOMContentLoaded", init);

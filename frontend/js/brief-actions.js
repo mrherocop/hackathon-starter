@@ -1,71 +1,77 @@
 /**
  * Brief Actions Module
- * Handles copy, download, and inline editing of brief fields
+ * Handles copy, download, and inline editing of brief fields and labels.
  */
 export class BriefActions {
     constructor(state, render, toast) {
         this.state = state;
         this.render = render;
         this.toast = toast;
+        this.editingEl = null;
+        this.originalText = null;
+        this.fieldName = null;
+        this.editKind = null;
         this.bindEvents();
     }
 
     bindEvents() {
-        // Copy brief button
-        const copyBtn = document.getElementById('copy-brief-btn');
+        const copyBtn = document.getElementById("copy-brief-btn");
         if (copyBtn) {
-            copyBtn.addEventListener('click', () => this.copyBrief());
+            copyBtn.addEventListener("click", () => this.copyBrief());
         }
 
-        // Download brief button
-        const downloadBtn = document.getElementById('download-brief-btn');
+        const downloadBtn = document.getElementById("download-brief-btn");
         if (downloadBtn) {
-            downloadBtn.addEventListener('click', () => this.downloadBrief());
+            downloadBtn.addEventListener("click", () => this.downloadBrief());
         }
 
-        // Inline editing for brief fields
-        document.addEventListener('click', (e) => {
-            const editable = e.target.closest('.brief-field[data-editable="true"]');
-            if (editable) {
-                this.startEdit(editable);
+        document.addEventListener("click", (e) => {
+            if (e.target.closest(".brief-edit-input")) return;
+            const editableField = e.target.closest('.brief-field[data-editable="true"]');
+            if (editableField) {
+                this.startEdit(editableField, "value");
+                return;
+            }
+            const editableLabel = e.target.closest(".brief-field-label[data-field]");
+            if (editableLabel) {
+                this.startEdit(editableLabel, "label");
             }
         });
 
-        // Handle blur/enter to save edit
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
                 this.cancelEdit();
             }
         });
     }
 
-    startEdit(el) {
-        if (this.editingEl) return; // Only one edit at a time
+    startEdit(el, kind) {
+        if (this.editingEl) return;
 
         const fieldName = el.dataset.field;
-        const currentText = el.textContent.trim();
+        const currentValue = kind === "value"
+            ? (this.state.editedBriefFields[fieldName] ?? el.dataset.rawValue ?? el.textContent.trim())
+            : (this.state.editedBriefLabels[fieldName] ?? el.textContent.trim());
 
-        // Store original
         this.editingEl = el;
-        this.originalText = currentText;
+        this.originalText = currentValue;
         this.fieldName = fieldName;
+        this.editKind = kind;
 
-        // Replace with input
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.value = currentText;
-        input.className = 'brief-edit-input';
-        input.dataset.field = fieldName;
+        const input = document.createElement("input");
+        input.type = "text";
+        input.value = currentValue;
+        input.className = "brief-edit-input";
+        input.setAttribute("aria-label", `Edit ${fieldName} ${kind}`);
 
-        el.textContent = '';
+        el.textContent = "";
         el.appendChild(input);
         input.focus();
         input.select();
 
-        // Save on blur or Enter
-        input.addEventListener('blur', () => this.saveEdit());
-        input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
+        input.addEventListener("blur", () => this.saveEdit());
+        input.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
                 e.preventDefault();
                 this.saveEdit();
             }
@@ -74,117 +80,120 @@ export class BriefActions {
 
     saveEdit() {
         if (!this.editingEl) return;
-
-        const input = this.editingEl.querySelector('.brief-edit-input');
-        if (!input) return;
-
-        const newText = input.value.trim();
-
-        if (newText !== this.originalText) {
-            // Update state
-            this.state.editedBriefFields[this.fieldName] = newText;
-
-            // Update UI with user-edit badge
-            this.editingEl.textContent = newText;
-            this.editingEl.classList.add('user-edited');
-
-            const badge = document.createElement('span');
-            badge.className = 'user-edit-badge';
-            badge.textContent = 'user edit';
-            this.editingEl.appendChild(badge);
-
-            // Re-render brief to keep in sync
-            this.render.brief(this.state);
-            this.toast.show('Field updated');
-        } else {
-            this.editingEl.textContent = this.originalText;
+        const input = this.editingEl.querySelector(".brief-edit-input");
+        if (!input) {
+            this.cleanupEdit();
+            return;
         }
 
-        this.cleanupEdit();
+        const newText = input.value.trim();
+        if (newText && newText !== this.originalText) {
+            if (this.editKind === "value") {
+                this.state.editedBriefFields[this.fieldName] = newText;
+                const field = this.state.brief?.fields?.find((f) => f.decision_id === this.fieldName);
+                const oldVal = field ? field.value : this.originalText;
+                const oldStatus = field ? field.status : "Missing";
+                if (field) {
+                    field.value = newText;
+                    field.status = "Needs confirmation";
+                }
+                this.state.changeLog.unshift({
+                    label: field?.label || this.fieldName,
+                    oldStatus,
+                    newStatus: "Edited",
+                    oldValue: oldVal,
+                    newValue: newText,
+                    source: "User edit",
+                });
+            } else {
+                this.state.editedBriefLabels[this.fieldName] = newText;
+                const field = this.state.brief?.fields?.find((f) => f.decision_id === this.fieldName);
+                if (field) field.label = newText;
+            }
+            this.cleanupEdit();
+            this.render.brief(this.state);
+            if (typeof this.render.onStateChange === "function") {
+                this.render.onStateChange();
+            }
+            this.toast.show("Brief updated");
+        } else {
+            const restore = this.originalText;
+            this.cleanupEdit();
+            this.render.brief(this.state);
+            if (!restore) return;
+        }
     }
 
     cancelEdit() {
         if (!this.editingEl) return;
-        this.editingEl.textContent = this.originalText;
         this.cleanupEdit();
+        this.render.brief(this.state);
     }
 
     cleanupEdit() {
         this.editingEl = null;
         this.originalText = null;
         this.fieldName = null;
+        this.editKind = null;
     }
 
     async copyBrief() {
         const brief = this.state.brief;
-        if (!brief) {
-            this.toast.show('No brief to copy');
+        if (!brief || !brief.fields) {
+            this.toast.show("No brief to copy");
             return;
         }
 
         const text = this.formatBriefForCopy(brief);
-
         try {
             await navigator.clipboard.writeText(text);
-            this.toast.show('Brief copied to clipboard');
+            this.toast.show("Brief copied to clipboard");
         } catch (err) {
-            this.toast.show('Copy failed: ' + err.message);
+            this.toast.show("Copy failed: " + err.message);
         }
     }
 
     downloadBrief() {
         const brief = this.state.brief;
-        if (!brief) {
-            this.toast.show('No brief to download');
+        if (!brief || !brief.fields) {
+            this.toast.show("No brief to download");
             return;
         }
 
         const text = this.formatBriefForCopy(brief);
-        const blob = new Blob([text], { type: 'text/markdown' });
+        const blob = new Blob([text], { type: "text/markdown" });
         const url = URL.createObjectURL(blob);
+        const date = new Date().toISOString().split("T")[0];
 
-        const a = document.createElement('a');
+        const a = document.createElement("a");
         a.href = url;
-        a.download = 'brief.md';
+        a.download = `brief-${date}.md`;
         a.click();
 
         URL.revokeObjectURL(url);
-        this.toast.show('Brief downloaded as brief.md');
+        this.toast.show(`Brief downloaded as brief-${date}.md`);
     }
 
     formatBriefForCopy(brief) {
-        const lines = ['# Project Brief\n'];
+        const lines = ["# Project Brief\n"];
 
-        if (brief.project_type) {
-            lines.push(`**Project Type:** ${brief.project_type}\n`);
-        }
-        if (brief.core_goal) {
-            lines.push(`**Core Goal:** ${brief.core_goal}\n`);
-        }
-        if (brief.target_audience) {
-            lines.push(`**Target Audience:** ${brief.target_audience}\n`);
-        }
-        if (brief.key_features && brief.key_features.length) {
-            lines.push('**Key Features:**');
-            brief.key_features.forEach(f => lines.push(`- ${f}`));
-            lines.push('');
-        }
-        if (brief.tech_stack) {
-            lines.push(`**Tech Stack:** ${brief.tech_stack}\n`);
-        }
-        if (brief.timeline) {
-            lines.push(`**Timeline:** ${brief.timeline}\n`);
-        }
-        if (brief.budget_range) {
-            lines.push(`**Budget Range:** ${brief.budget_range}\n`);
-        }
-        if (brief.notes) {
-            lines.push(`**Notes:** ${brief.notes}\n`);
+        for (const field of brief.fields || []) {
+            const label = this.state.editedBriefLabels[field.decision_id] || field.label;
+            const value = this.state.editedBriefFields[field.decision_id] || field.value;
+            const tag = this.state.editedBriefFields[field.decision_id] ? "edited" : field.status;
+            lines.push(`- **${label}:** ${value} (${tag})`);
         }
 
-        lines.push('---\n');
-        lines.push('*Generated by BriefReady*');
+        lines.push("\n## Confirmed Checklist");
+        if (brief.checklist && brief.checklist.length > 0) {
+            for (const item of brief.checklist) {
+                lines.push(`- [x] ${item}`);
+            }
+        } else {
+            lines.push("- No confirmed items yet");
+        }
 
-        return lines.join('\n');
+        lines.push("\n---\n*Generated by BriefReady*");
+        return lines.join("\n");
     }
 }

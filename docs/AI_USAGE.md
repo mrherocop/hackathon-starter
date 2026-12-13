@@ -331,3 +331,21 @@ Each session should append an entry with date, author, tool/model used, and what
 - All 111 inventory classes have rules in `frontend/css/styles.css`.
 - `uv run python -m pytest -q`: 102 passed.
 - FastAPI `TestClient` + live `uvicorn` verified `/`, `/?mock=1`, `/fixtures/analyse_example.json`, `/api/analyse`, `/api/merge`.
+
+---
+
+## 2026-12-13 (features & CSS resilience) — Aniket — Antigravity (Gemini 4 Hydrogen)
+
+**Tool/Model:** Antigravity (Gemini 4 Hydrogen)
+
+**Generated / Fixed:**
+- `frontend/css/styles.css` — Added `var(--token, #fallback)` color/layout fallbacks and separated `.toggle-input:focus-visible + .toggle-track` from `:has()`, plus styled all 128 classes (`397` lines, zero `@keyframes`).
+- `frontend/index.html` — Added `?v=4` cache-busters on CSS/JS links, `#domain-select` project type picker, `#detected-domains`, `#redactions-summary`, `#question-tone-select` (`email`/`chat`/`short`), and `#change-log-section` + `#merge-follow-up`.
+- `frontend/js/main.js`, `frontend/js/merge.js`, `frontend/js/brief-actions.js`, `frontend/js/tone-selector.js` — Implemented Round 1 PDF frontend features (`textContent` only, zero `innerHTML`): project-type selector, sample cycling, visible PII redaction pills, bi-directional `<mark>` highlight tracing, modality & `Client answer` badges, hidden-scope `Ask client`/`Not needed` actions, question priority tags (`Blocking`/`Important`/`Nice to have`) & tone switch, interactive Vague-Term Resolver option chips, fixed brief copy/download/tone/inline label+value editing, Client Reply Merge diff Change Log + blocking follow-up notice, and local AI preview fallback.
+
+**Verified:**
+- `python3 frontend/tools/check_contrast.py`: all 15 WCAG checks PASS.
+- `grep -rn "innerHTML" frontend/`: 0 matches.
+- All 128 inventory classes have rules in `frontend/css/styles.css`.
+- `uv run python -m pytest -q`: 102 passed.
+- `TestClient` verified `/`, `/?mock=1`, assets, `/api/analyse`, and `/api/merge`.
