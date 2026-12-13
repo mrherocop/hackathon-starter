@@ -4,11 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
+    <meta name="description" content="BriefReady — Intake and clarification engine that turns vague client requests into verified briefs and prioritised questions.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232b3320'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='14' font-weight='700' fill='%23fefae0'%3EBR%3C/text%3E%3C/svg%3E">
     <title>BriefReady — Freelance Project Intake</title>
-    <link rel="stylesheet" href="/css/tokens.css?v=4">
-    <link rel="stylesheet" href="/css/styles.css?v=4">
+    <link rel="stylesheet" href="/css/tokens.css?v=5">
+    <link rel="stylesheet" href="/css/styles.css?v=5">
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <div class="page">
         <header class="header" role="banner">
             <div class="container header-inner">
@@ -18,14 +21,14 @@
                 </a>
 
                 <div class="header-controls">
-                    <button id="try-sample-btn" class="btn btn-secondary" type="button" aria-label="Load a sample request">
-                        Try a sample
+                    <button id="try-sample-btn" class="btn btn-secondary" type="button" aria-label="Load sample request">
+                        Sample
                     </button>
 
                     <label class="toggle" id="ai-toggle-label">
-                        <input type="checkbox" id="ai-toggle" class="toggle-input" aria-label="Enable AI enhancement">
+                        <input type="checkbox" id="ai-toggle" class="toggle-input" aria-label="Toggle AI enhancement">
                         <span class="toggle-track" aria-hidden="true"></span>
-                        <span class="toggle-label">AI enhanced</span>
+                        <span class="toggle-label" id="ai-toggle-text">AI: off</span>
                     </label>
 
                     <button id="clear-data-btn" class="btn btn-secondary btn-icon" type="button" aria-label="Clear my data" title="Clear my data">
@@ -38,19 +41,22 @@
             </div>
         </header>
 
-        <main class="main" role="main">
+        <main class="main" id="main-content" role="main" tabindex="-1">
             <div class="container">
+                <div id="offline-banner" class="offline-banner hidden" role="status" aria-live="polite">
+                    You are offline — server analysis requires a connection.
+                </div>
                 <div class="status-line hidden" id="status-line" aria-live="polite" aria-atomic="true"></div>
 
                 <section class="input-section card" id="input-section" aria-labelledby="input-heading">
                     <header class="card-header">
                         <div>
                             <h1 id="input-heading" class="page-title">Paste client request</h1>
-                            <p class="card-subtitle">Paste a vague message to separate Confirmed facts from Unclear and Missing decisions.</p>
+                            <p class="card-subtitle">Nothing is saved to disk or logged on our server — your analysis stays in this browser.</p>
                         </div>
                         <div class="domain-picker">
                             <label for="domain-select" class="label">Project type</label>
-                            <select id="domain-select" class="select" aria-label="Project type">
+                            <select id="domain-select" class="select" aria-label="Change project type">
                                 <option value="">Auto-detect</option>
                                 <option value="web">Website / Web app</option>
                                 <option value="ecommerce">E-commerce / Store</option>
@@ -58,20 +64,41 @@
                         </div>
                     </header>
 
+                    <details class="how-it-works">
+                        <summary>How it works (3 steps)</summary>
+                        <ol class="how-it-works-list">
+                            <li><strong>Mask &amp; check:</strong> Personal details are masked locally/in-memory before analysis.</li>
+                            <li><strong>Verify facts:</strong> Rules label Confirmed vs Unclear vs Missing with exact quotes.</li>
+                            <li><strong>Clarify &amp; merge:</strong> Send ranked questions, then paste the client's reply to complete the brief.</li>
+                        </ol>
+                    </details>
+
+                    <div class="sample-presets" aria-label="More sample requests">
+                        <span class="sample-presets-label">Try preset:</span>
+                        <button type="button" class="preset-btn" data-sample="hedged">Hedged</button>
+                        <button type="button" class="preset-btn" data-sample="negated">Negated ("no login")</button>
+                        <button type="button" class="preset-btn" data-sample="ecommerce">E-commerce</button>
+                        <button type="button" class="preset-btn" data-sample="hinglish">Hinglish</button>
+                    </div>
+
                     <div class="form-group">
-                        <label for="request-input" class="label">Edit request</label>
+                        <label for="request-input" class="label">Client request</label>
                         <textarea
                             id="request-input"
                             class="textarea"
                             placeholder="e.g., Build a modern website quickly. Need it to look professional and load fast. Budget around $2000."
                             rows="6"
+                            maxlength="5000"
                             aria-describedby="char-count input-error"
                         ></textarea>
                     </div>
 
                     <div class="input-actions">
-                        <span id="char-count" class="char-count">0 / 5000 characters</span>
-                        <button id="analyse-btn" class="btn btn-primary" type="button" disabled>Analyse request</button>
+                        <span id="char-count" class="char-count">0 / 5000</span>
+                        <div class="input-action-buttons">
+                            <button id="edit-request-btn" class="btn btn-secondary hidden" type="button">Edit request</button>
+                            <button id="analyse-btn" class="btn btn-primary" type="button" disabled>Analyse request</button>
+                        </div>
                     </div>
 
                     <p id="input-error" class="error-message hidden" role="alert"></p>
@@ -93,29 +120,35 @@
                             <header class="card-header">
                                 <div>
                                     <h3 id="masked-text-heading" class="section-title">Masked request</h3>
-                                    <p class="hint">Click capitalised words to redact · Click a point or highlight to trace</p>
+                                    <p class="hint">Read-only · Click a point or highlight to trace</p>
                                 </div>
                             </header>
                             <div id="redactions-summary" class="redactions-summary"></div>
+                            <div class="request-legend" aria-label="Highlight legend">
+                                <span class="legend-item"><mark class="highlight">Quoted evidence</mark></span>
+                                <span class="legend-item"><mark class="vague-mark">Vague / hedge</mark></span>
+                                <span class="legend-item"><span class="redaction">[MASKED]</span></span>
+                            </div>
                             <details class="masked-text-details" open>
                                 <summary>Request text (PII masked)</summary>
-                                <pre id="masked-text" class="masked-text" tabindex="0" role="textbox" aria-label="Masked request text with redacted PII" aria-describedby="masked-text-heading"></pre>
+                                <pre id="masked-text" class="masked-text" tabindex="0" role="region" aria-readonly="true" aria-label="Masked request text" aria-describedby="masked-text-heading"></pre>
                             </details>
+                            <div id="vague-explainer" class="vague-explainer hidden" aria-live="polite"></div>
                         </aside>
 
                         <div class="panel panel-right">
-                            <nav class="tabs" id="tab-nav" aria-label="Results tabs" role="tablist">
-                                <div class="tab-list">
-                                    <button class="tab-btn active" type="button" data-tab="points" role="tab" aria-selected="true" aria-controls="tab-points" id="tab-points-btn">
+                            <nav class="tabs" id="tab-nav" aria-label="Results tabs">
+                                <div class="tab-list" role="tablist" aria-label="Results tabs">
+                                    <button class="tab-btn active" type="button" data-tab="points" role="tab" aria-selected="true" aria-controls="tab-points" id="tab-points-btn" tabindex="0">
                                         Points
                                     </button>
-                                    <button class="tab-btn" type="button" data-tab="hidden-scope" role="tab" aria-selected="false" aria-controls="tab-hidden-scope" id="tab-hidden-scope-btn">
+                                    <button class="tab-btn" type="button" data-tab="hidden-scope" role="tab" aria-selected="false" aria-controls="tab-hidden-scope" id="tab-hidden-scope-btn" tabindex="-1">
                                         Needs confirmation
                                     </button>
-                                    <button class="tab-btn" type="button" data-tab="questions" role="tab" aria-selected="false" aria-controls="tab-questions" id="tab-questions-btn">
+                                    <button class="tab-btn" type="button" data-tab="questions" role="tab" aria-selected="false" aria-controls="tab-questions" id="tab-questions-btn" tabindex="-1">
                                         Questions
                                     </button>
-                                    <button class="tab-btn" type="button" data-tab="brief" role="tab" aria-selected="false" aria-controls="tab-brief" id="tab-brief-btn">
+                                    <button class="tab-btn" type="button" data-tab="brief" role="tab" aria-selected="false" aria-controls="tab-brief" id="tab-brief-btn" tabindex="-1">
                                         Brief
                                     </button>
                                 </div>
@@ -125,7 +158,13 @@
                                 <header class="card-header">
                                     <div>
                                         <h3 class="section-title">Extracted points</h3>
-                                        <p class="card-subtitle">Click a row to highlight its source phrase; resolve vague terms inline or in Questions.</p>
+                                        <p id="points-summary" class="points-summary"></p>
+                                    </div>
+                                    <div class="status-filter" role="group" aria-label="Filter points by status">
+                                        <button type="button" class="filter-btn active" data-status="all" aria-pressed="true">All</button>
+                                        <button type="button" class="filter-btn" data-status="Confirmed" aria-pressed="false">Confirmed</button>
+                                        <button type="button" class="filter-btn" data-status="Unclear" aria-pressed="false">Unclear</button>
+                                        <button type="button" class="filter-btn" data-status="Missing" aria-pressed="false">Missing</button>
                                     </div>
                                 </header>
                                 <div class="table-wrapper">
@@ -142,7 +181,7 @@
                                         <tbody></tbody>
                                     </table>
                                 </div>
-                                <div class="empty-state">No points extracted yet.</div>
+                                <div class="empty-state">No points match this filter.</div>
                             </div>
 
                             <div class="tab-panel card" id="tab-hidden-scope" role="tabpanel" aria-labelledby="tab-hidden-scope-btn" tabindex="0" hidden>
@@ -150,10 +189,10 @@
                                     <h3 class="section-title">Needs confirmation</h3>
                                 </header>
                                 <div id="hidden-scope-card" class="hidden-scope-box">
-                                    <p class="hidden-scope-note">Implied work items detected from trigger words. They are not requirements until the client confirms.</p>
+                                    <p class="hidden-scope-note">These are possibilities, not requirements — implied work items need confirmation before entering the brief.</p>
                                     <ul id="hidden-scope-list" class="hidden-scope-list"></ul>
                                 </div>
-                                <div class="empty-state">No implied work items detected.</div>
+                                <div class="empty-state">No implied work detected</div>
                             </div>
 
                             <div class="tab-panel card" id="tab-questions" role="tabpanel" aria-labelledby="tab-questions-btn" tabindex="0" hidden>
@@ -163,28 +202,31 @@
                                         <span id="question-count" class="question-count" aria-live="polite"></span>
                                     </div>
                                     <div class="questions-actions">
+                                        <button id="undo-na-btn" class="btn btn-secondary hidden" type="button">Undo N/A</button>
                                         <div class="tone-selector">
-                                            <label for="question-tone-select" class="tone-selector-label">Tone</label>
-                                            <select id="question-tone-select" class="select" aria-label="Question format tone">
+                                            <label for="question-tone-select" class="tone-selector-label">Format</label>
+                                            <select id="question-tone-select" class="select" aria-label="Question copy format">
+                                                <option value="numbered">Plain numbered</option>
+                                                <option value="whatsapp">WhatsApp</option>
                                                 <option value="email">Email</option>
                                                 <option value="chat">Chat</option>
-                                                <option value="short">Short message</option>
                                             </select>
                                         </div>
-                                        <button id="copy-questions-btn" class="btn btn-primary" type="button" aria-label="Copy active questions to clipboard">
+                                        <button id="copy-questions-btn" class="btn btn-primary" type="button" aria-label="Copy visible questions to clipboard">
                                             Copy questions
                                         </button>
                                     </div>
                                 </header>
                                 <ol id="questions-list" class="questions-list"></ol>
-                                <div class="empty-state">No questions needed — all items are confirmed.</div>
+                                <div class="empty-state">No open questions</div>
                             </div>
 
                             <div class="tab-panel card" id="tab-brief" role="tabpanel" aria-labelledby="tab-brief-btn" tabindex="0" hidden>
                                 <header class="card-header">
                                     <div>
                                         <h3 class="section-title">Draft brief</h3>
-                                        <p class="card-subtitle">Confirmed details only; unresolved fields read To be confirmed. Click any editable field to edit.</p>
+                                        <p class="card-subtitle">Draft. Items marked To be confirmed were not stated by the client.</p>
+                                        <p id="brief-generated-date" class="hint"></p>
                                     </div>
                                     <div class="brief-toolbar">
                                         <div class="tone-selector">
@@ -217,23 +259,23 @@
                                 <header class="card-header">
                                     <div>
                                         <h3 id="merge-heading" class="section-title">Client reply</h3>
-                                        <p class="card-subtitle">Paste the client's reply to move items from To be confirmed to Confirmed.</p>
+                                        <p class="card-subtitle">Paste the client's reply to update the brief and see what changed.</p>
                                     </div>
                                 </header>
 
                                 <div class="form-group">
-                                    <label for="client-reply" class="label">Reply text</label>
+                                    <label for="client-reply" class="label">Paste the client's reply</label>
                                     <textarea
                                         id="client-reply"
                                         class="textarea merge-textarea"
                                         rows="4"
                                         placeholder="Client: Actually, the budget is $15k-$20k and we need it in 2 months."
-                                        aria-label="Client reply text"
+                                        aria-label="Paste the client's reply"
                                     ></textarea>
                                 </div>
 
                                 <div class="form-actions">
-                                    <button id="merge-submit" class="btn btn-primary" type="button">Merge reply</button>
+                                    <button id="merge-submit" class="btn btn-primary" type="button">Merge</button>
                                     <span id="merge-error" class="error-message hidden" role="alert"></span>
                                     <span id="merge-success" class="merge-success hidden" role="status"></span>
                                 </div>
@@ -257,10 +299,10 @@
                     </button>
                 </header>
                 <div class="modal-body">
-                    <p class="modal-description">Review what will be sent to the AI provider. Your request text is masked (PII removed) and only the items below are shared.</p>
+                    <p class="modal-description">Provider: server-configured OpenAI-compatible AI (only masked text and questions below are sent).</p>
 
                     <div class="preview-section">
-                        <h3 class="preview-heading">Masked text</h3>
+                        <h3 class="preview-heading">Masked payload text</h3>
                         <pre id="ai-preview-masked-text" class="preview-text" tabindex="0"></pre>
                     </div>
 
@@ -276,7 +318,7 @@
                 </div>
                 <footer class="modal-footer">
                     <button id="ai-preview-cancel" class="btn btn-secondary" type="button">Cancel</button>
-                    <button id="ai-preview-send" class="btn btn-primary" type="button">Send to AI provider</button>
+                    <button id="ai-preview-send" class="btn btn-primary" type="button">Send</button>
                 </footer>
             </div>
         </dialog>
@@ -285,11 +327,11 @@
 
         <footer class="footer" role="contentinfo">
             <div class="container">
-                <p>BriefReady — Freelance Project Intake Engine</p>
+                <p>BriefReady — Nothing is saved to disk on our server · Team: Aniket, Aveek, Arkajit, Tapabrata</p>
             </div>
         </footer>
     </div>
 
-    <script type="module" src="/js/main.js?v=4"></script>
+    <script type="module" src="/js/main.js?v=5"></script>
 </body>
 </html>
