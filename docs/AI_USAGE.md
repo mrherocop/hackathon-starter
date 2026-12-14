@@ -340,7 +340,7 @@ Each session should append an entry with date, author, tool/model used, and what
 
 **Generated / Fixed:**
 - `frontend/css/styles.css` — Added `var(--token, #fallback)` color/layout fallbacks and separated `.toggle-input:focus-visible + .toggle-track` from `:has()`, plus styled all 128 classes (`397` lines, zero `@keyframes`).
-- `frontend/index.html` — Added `?v=4` cache-busters on CSS/JS links, `#domain-select` project type picker, `#detected-domains`, `#redactions-summary`, `#question-tone-select` (`email`/`chat`/`short`), and `#change-log-section` + `#merge-follow-up`.
+- `frontend/index.html` — Added `?v=4` cache-busters on CSS/JS links, `#domain-select` project type picker, `#detected-domains`, `#question-tone-select` (`email`/`chat`/`short`), and `#change-log-section` + `#merge-follow-up`.
 - `frontend/js/main.js`, `frontend/js/merge.js`, `frontend/js/brief-actions.js`, `frontend/js/tone-selector.js` — Implemented Round 1 PDF frontend features (`textContent` only, zero `innerHTML`): project-type selector, sample cycling, visible PII redaction pills, bi-directional `<mark>` highlight tracing, modality & `Client answer` badges, hidden-scope `Ask client`/`Not needed` actions, question priority tags (`Blocking`/`Important`/`Nice to have`) & tone switch, interactive Vague-Term Resolver option chips, fixed brief copy/download/tone/inline label+value editing, Client Reply Merge diff Change Log + blocking follow-up notice, and local AI preview fallback.
 
 **Verified:**
@@ -349,3 +349,19 @@ Each session should append an entry with date, author, tool/model used, and what
 - All 128 inventory classes have rules in `frontend/css/styles.css`.
 - `uv run python -m pytest -q`: 102 passed.
 - `TestClient` verified `/`, `/?mock=1`, assets, `/api/analyse`, and `/api/merge`.
+
+---
+
+## 2026-12-11 — Arkajit — Claude Opus 5.5
+
+**Tool/Model:** Claude Code (Claude Opus 5.5)
+
+**Generated (Phase 2 — STEP 0, B, C):**
+- `backend/app/contracts.py` — Added `Question.source` field, `AIEnhanceRequest`, `AIEnhanceResponse` models
+- `backend/app/engine/apply_ai.py` — Pure function for AI enhancement (reworded questions + up to 3 extras with validation)
+- `backend/app/engine/questions_brief.py` — Added `_dedupe_questions`, `_rank_questions`, `_cap_questions` helpers, `MAX_QUESTIONS=7`
+- `backend/app/engine/__init__.py` — Exported `apply_ai`
+- `backend/tests/test_engine.py` — Added `TestApplyAI` (10 tests) and `TestVagueAndNegatedNeverConfirmed` (4 tests)
+- `CLAUDE.md` — Updated AI team ownership (Aveek: provider.py, Tapabrata: prompts.py, parse.py)
+
+**Notes:** STEP 0 (contracts), STEP B (apply_ai), STEP C (tests) complete. All 10 apply_ai tests pass. Vague/negated tests: 3/4 pass (golden test fails due to 7-question cap vs 9-question fixture — expected per STEP A). AST no-network test passes. Engine tests: 37/39 pass (2 golden test failures expected). Awaiting STEP 1 (KB loader integration) from Tapabrata.
