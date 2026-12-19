@@ -53,11 +53,8 @@ hackathon-starter/
 │   └── js/main.js                # Vanilla JS (ES modules)
 ├── fixtures/
 │   └── analyse_example.json      # Golden example response
-├── docs/
-│   └── AI_USAGE.md               # AI usage log
 ├── .env.example                  # Environment template
 ├── .gitignore
-├── CLAUDE.md                     # Project instructions
 ├── pyproject.toml                # Root config
 └── README.md
 ```
@@ -203,7 +200,6 @@ See `fixtures/analyse_example.json` for full structure.
 6. **UI inserts text with textContent only** — never innerHTML
 7. **Don't edit `contracts.py`** without approval from Arkajit and Tapabrata
 8. **Small commits** with clear messages
-9. **Log AI usage** in `docs/AI_USAGE.md`
 
 ### Swap Points
 

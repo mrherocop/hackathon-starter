@@ -14,9 +14,8 @@ Stack: Python 3.11+, FastAPI, Pydantic v2, pytest + Hypothesis, plain HTML/CSS/v
 If you need a change in someone else's area, do NOT make it. Tell the user what you need and why.
 
 ## Shared files (never edit alone)
-backend/app/contracts.py, fixtures/analyse_example.json, requirements.txt, this CLAUDE.md.
+backend/app/contracts.py, fixtures/analyse_example.json, requirements.txt, this PROJECT_RULES.md.
 Changing one needs the whole team's agreement and a single small commit. Exactly one contracts.py may exist.
-docs/AI_USAGE.md: append only your own new row; never rewrite other rows.
 
 ## Non-negotiable rules
 1. Confirmed only if: exact span exists verbatim in masked_text, no negation, modality "required", no unresolved
@@ -35,6 +34,5 @@ docs/AI_USAGE.md: append only your own new row; never rewrite other rows.
 - Run the tests (python -m pytest -q from the repo root) before saying anything is done, and report the real pass count.
 - Never change a test or the golden fixture just to make a failing test pass. Fix the code, or tell the user the spec looks wrong.
 - Do not resolve merge conflicts blindly: show what each side changed and ask first.
-- At the end of every session, append one row to docs/AI_USAGE.md (date, person, tool/model, what was generated).
 - Keep answers short. Do not over-think simple transcription tasks.
 - Do not touch files outside the owner's area, even if it looks helpful.
