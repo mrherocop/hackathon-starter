@@ -67,13 +67,13 @@ async def ai_preview(
     # Input validation: empty text
     if not payload.text or not payload.text.strip():
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Request text cannot be empty",
         )
 
     if len(payload.text) > 5000:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Request text exceeds 5000 character limit",
         )
 
@@ -117,14 +117,14 @@ async def analyse_request(
     # Input validation: empty text
     if not payload.text or not payload.text.strip():
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Request text cannot be empty",
         )
 
     # Input validation: max 5000 chars (also enforced by Pydantic)
     if len(payload.text) > 5000:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Request text exceeds 5000 character limit",
         )
 
@@ -207,7 +207,7 @@ async def merge_reply(
     # Input validation: empty reply text
     if not payload.reply_text or not payload.reply_text.strip():
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Reply text cannot be empty",
         )
 
