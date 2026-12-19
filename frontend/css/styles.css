@@ -389,6 +389,7 @@ dialog.modal::backdrop { background: rgba(43, 51, 32, 0.5); }
 .checklist-row-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 220px; }
 .checklist-row-label { font-weight: 700; font-size: var(--font-size-sm, 0.875rem); color: var(--ink, #2b3320); }
 .checklist-row-value { font-size: var(--font-size-sm, 0.875rem); color: var(--ink-muted, #5b6648); overflow-wrap: anywhere; }
+.checklist-row-meta { font-size: 0.78rem; color: var(--ink-muted, #5b6648); font-style: italic; overflow-wrap: anywhere; margin-top: 2px; }
 .checklist-row-actions { display: flex; align-items: center; gap: var(--space-2, 8px); }
 .checklist-edit-form { display: flex; flex-wrap: wrap; gap: var(--space-2, 8px); width: 100%; margin-top: var(--space-2, 8px); }
 .checklist-edit-form input { flex: 1; min-width: 180px; }

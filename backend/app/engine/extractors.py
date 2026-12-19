@@ -55,11 +55,11 @@ COUNT_PATTERNS = [
 # Budget patterns
 BUDGET_PATTERNS = [
     # "₹50000", "Rs 50000", "Rs. 50,000", "INR 50000"
-    (r"(?:₹|Rs\.?|INR)\s*(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)", "budget_inr"),
+    (r"(?:₹|Rs\.?|INR)\s*(\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d+(?:\.\d{2})?)", "budget_inr"),
     # "$5000", "USD 5000", "5000 USD"
-    (r"\$\s*(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)|(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)\s*(?:USD|usd)\b", "budget_usd"),
+    (r"\$\s*(\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d+(?:\.\d{2})?)|(\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d+(?:\.\d{2})?)\s*(?:USD|usd)\b", "budget_usd"),
     # "budget 5000", "cost 5000", "price 5000"
-    (r"\b(?:budget|cost|price)\s+(?:is\s+)?(?:₹|Rs\.?|INR|\$)?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)\b", "budget_generic"),
+    (r"\b(?:budget|cost|price)\s+(?:is\s+)?(?:₹|Rs\.?|INR|\$)?\s*(\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d+(?:\.\d{2})?)\b", "budget_generic"),
 ]
 
 # Payment gateway patterns

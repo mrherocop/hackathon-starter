@@ -1,80 +1,66 @@
-# BriefReady Demo Guide
+# BriefReady — Round 2 Demo Guide
 
 ## Quick Start
 
 ```bash
-# Terminal 1: Backend
-cd backend && uvicorn app.main:app --reload --app-dir backend
+# Start server (local only)
+venv/bin/uvicorn backend.app.main:app --reload --port 8000
 
-# Terminal 2: Frontend
-cd frontend && python -m http.server 3000
-
-# Terminal 3: Run demo script
-./scripts/demo.sh
+# Or accessible on the same Wi-Fi / LAN
+venv/bin/uvicorn backend.app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-## Demo Flow (3 minutes)
+Open **http://localhost:8000** (or `http://<YOUR_LAN_IP>:8000`).
 
-### 1. Web Project (30s)
+---
 
-- Open http://localhost:3000
-- Paste: "Build a modern SaaS dashboard with user auth, subscription billing, and admin panel. Need it in 3 months, budget around $25k."
-- Click Analyse
-- Show: Confirmed/Unclear/Missing badges, questions, brief
+## Live Demo Flow (~3 minutes)
 
-### 2. Client Reply Merge (30s)
+### 1. Landing Page → Dashboard (20s)
+- Open `http://localhost:8000`
+- Highlight the privacy-first, offline-by-default promise and core principles.
+- Click **Get Started →** (or **Try with a sample** to auto-load a request).
 
-- Click Client Reply section
-- Paste: "Actually timeline is 4 months, budget is $30k fixed. We need Stripe for payments and want React + Node.js stack."
-- Click Merge Reply
-- Show: Brief updates, answered count, "user edit" badge
+### 2. Core Analysis & PII Masking (40s)
+- Paste:
+  `Build a modern website quickly. Budget around $2000. No login needed. Email me at client@example.com or 9876543210.`
+- Click **Analyse request**.
+- Point out:
+  - Email and phone are masked as `[EMAIL_1]` / `[PHONE_1]` in the **Masked request** panel.
+  - Budget extracts cleanly as `2000` (not truncated) and stays **Unclear** due to `"around"`.
+  - `"modern"` and `"quickly"` are flagged **Unclear** (same-sentence proximity check).
+  - `"No login needed"` is flagged as negated (never promoted to **Confirmed**).
 
-### 3. Ecommerce Domain (30s)
+### 3. Guided Clarification Form (50s)
+- Walk through one question at a time:
+  - Hidden-scope prompt (**Needs confirmation**) first — never assumed as fact.
+  - Single-choice questions (e.g., deadline, budget, revision limit).
+  - Multi-select questions (e.g., features, SEO, responsive breakpoints) — demonstrate how exclusive options like `"Not sure yet"` or conflicting tiers automatically deselect incompatible picks.
+- Click **Review Checklist ✓** on the last step.
 
-- New analysis
-- Paste: "Build an online fashion store with product variants, size charts, wishlist, and COD payment. 2 months, ~$15k."
-- Select ecommerce domain
-- Show: Domain-specific decisions (product_catalog, shipping, etc.)
+### 4. Final Review Checklist & Exact-Span Evidence (40s)
+- Show items grouped into **Confirmed**, **Needs confirmation / Unclear**, and **Missing**.
+- Highlight the subtle metadata line under each row showing the **exact quoted phrase**, **modality**, **negation status**, and **source provenance**.
+- Click **Edit** on a Missing/Unclear item, enter a concrete value, set status to **Confirmed**, and click **Save**.
 
-### 4. Hinglish Support (30s)
+### 5. Export Brief (30s)
+- Click **Copy for Freelancer** and paste into a text editor to show the clean summary ready for WhatsApp/Email.
+- Click **Download Contract PDF** to download a real, zero-dependency PDF 1.4 **Project Brief & Scope Summary** (draft scope tables + checklist + scope boundaries + sign-off section).
 
-- New analysis
-- Paste: "Mujhe ek website chahiye jisme payment gateway ho, thoda budget kam rakhna hai, jaldi deliver karo"
-- Show: Vague term warnings, hidden triggers fire
+### 6. Automated Verification (20s)
+```bash
+venv/bin/pytest -q
+venv/bin/python frontend/tools/check_contrast.py
+```
 
-### 5. AI Enhancement (30s)
+---
 
-- Enable AI Preview toggle
-- Paste: "Need a marketplace app with chat, reviews, and escrow payments. 6 months."
-- Click Analyse with AI
-- Show: engine: "rules+ai", latency, additional insights
+## Round 2 Judging Talking Points
 
-### 6. Brief Actions (30s)
-
-- Toggle Tone: Professional → Friendly → Direct
-- Click Copy → paste in notepad
-- Click Download → get .md file
-- Click edit icon on brief field → type → see ✏️ badge
-
-## Key Talking Points
-
-| Feature | What to Highlight |
-|---------|-------------------|
-| Rules-first | Works offline, no API key needed |
-| No hallucination | Every claim has exact span from text |
-| Assumptions ≠ Facts | Vague terms → "Unclear", not "Confirmed" |
-| Hidden scope | "Needs confirmation" - never auto-added |
-| Client merge | Free-text reply → structured update |
-| Privacy | PII masked before any processing |
-| Hinglish | Hindi-English mixed input supported |
-| Domains | Web + Ecommerce decision packs |
-
-## Hackathon Judging Criteria Mapping
-
-| Criterion | BriefReady |
-|-----------|------------|
-| Technical Complexity | Pure Python engine, trust gate, span verification, multi-domain KB, AI with circuit breaker |
-| Innovation | "Assumptions never presented as facts" - novel approach to LLM reliability |
-| Usability | Vanilla JS, no build step, offline-first, copy/download/edit brief |
-| Completeness | Full flow: analyse → preview → merge → final brief |
-| Presentation | Clean UI, tone selector, status badges, real-time feedback |
+| Criterion (Points) | What to Emphasize |
+| --- | --- |
+| Core workflow end-to-end (30) | Landing → Paste → PII Mask → Guided Form → Editable Checklist → Copy / PDF |
+| Technical depth & reliability (25) | Pure network-free engine (AST tested), Trust Gate, Pydantic v2, 116 passing tests (0 warnings), zero-dependency PDF 1.4 generator |
+| Progress against plan (20) | Universal + Web + E-commerce KB packs, Hinglish terms, Hidden Scope, `/api/merge`, `/api/ai-preview`, `PRIVACY_AUDIT.md`, `AI_USAGE.md` |
+| Three named improvements (15) | (1) Structured Evidence & Trust Gate, (2) Vague-Term Resolver, (3) Provenance Reply Merge |
+| Usability so far (10) | Single-question form, multi-select conflict checks, WCAG AA contrast, zero-build frontend |

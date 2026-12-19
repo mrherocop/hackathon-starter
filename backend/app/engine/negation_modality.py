@@ -63,25 +63,36 @@ MODALITY_PATTERNS = [
 ]
 
 
+def _sentence_bounds(text: str, start_idx: int, end_idx: int, window: int = 100) -> tuple[int, int]:
+    """Clamp [start_idx - window, end_idx + window] to the same sentence."""
+    left = max(0, start_idx - window)
+    right = min(len(text), end_idx + window)
+    for pos in range(start_idx - 1, left - 1, -1):
+        if text[pos] in ".!?\n":
+            left = pos + 1
+            break
+    for pos in range(end_idx, right):
+        if text[pos] in ".!?\n":
+            right = pos
+            break
+    return left, right
+
+
 def check_negation(text: str, span: Span) -> tuple[bool, Optional[str]]:
     """
     Check if the span is negated in the text.
-    Returns (is_negated, note).
+    Searches up to `span.end` within the same sentence so patterns like
+    "no login", "without payments", "don't need auth" match the span itself.
     """
-    # Look for negation patterns before the span
-    before_text = text[:span.start]
-
-    # Check last 100 chars before span for negation
-    check_window = before_text[-100:] if len(before_text) > 100 else before_text
+    sent_start, _ = _sentence_bounds(text, span.start, span.end, window=100)
+    check_window = text[sent_start:span.end]
+    span_text_lower = span.text.lower()
+    span_words = set(re.findall(r"\w+", span_text_lower))
 
     for pattern, desc in NEGATION_PATTERNS:
-        match = re.search(pattern, check_window, re.IGNORECASE)
-        if match:
-            # Check if the captured noun matches something in our span
+        for match in re.finditer(pattern, check_window, re.IGNORECASE):
             negated_word = match.group(1).lower()
-            span_text_lower = span.text.lower()
-            # Simple heuristic: if negated word appears in span text or is a key term
-            if negated_word in span_text_lower or any(negated_word in kw for kw in span_text_lower.split()):
+            if negated_word in span_words or negated_word in span_text_lower:
                 return True, f"Negated by '{match.group(0)}' ({desc})"
 
     return False, None
@@ -89,13 +100,11 @@ def check_negation(text: str, span: Span) -> tuple[bool, Optional[str]]:
 
 def check_modality(text: str, span: Span) -> tuple[Modality, Optional[str]]:
     """
-    Check modality of the span in the text.
+    Check modality of the span in the text (clamped to the same sentence).
     Returns (modality, note).
     """
-    # Look at window around the span (50 chars before, 50 after)
-    start = max(0, span.start - 50)
-    end = min(len(text), span.end + 50)
-    window = text[start:end]
+    left, right = _sentence_bounds(text, span.start, span.end, window=50)
+    window = text[left:right]
 
     for pattern, modality, desc in MODALITY_PATTERNS:
         if re.search(pattern, window, re.IGNORECASE):

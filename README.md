@@ -1,225 +1,175 @@
 # BriefReady
 
-Intake and clarification engine for freelance project requests.
+> **Turn vague client requests into clear, verified briefs and contract-ready PDFs.**
 
-A freelancer pastes a vague client request; the app returns labelled points (Confirmed / Unclear / Missing / Needs confirmation), each tied to an exact text span, plus ranked client questions, hidden-scope prompts, and a cautious brief.
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-009688?logo=fastapi&logoColor=white)
+![Frontend](https://img.shields.io/badge/Frontend-Vanilla%20JS%20%2B%20ES%20Modules-F7DF1E?logo=javascript&logoColor=black)
+![Tests](https://img.shields.io/badge/pytest-116%20passing-4CAF50)
+![Privacy](https://img.shields.io/badge/Engine-Offline--First%20%26%20Zero--Log-2b3320)
 
-## Tech Stack
+Freelancers often receive messy, ambiguous requests like *"Build a modern website quickly, maybe with payments, budget around \$2000."*
 
-- **Backend**: Python 3.11+, FastAPI, Uvicorn, Pydantic v2
-- **Frontend**: Plain HTML/CSS/Vanilla JS (ES modules, no bundler)
-- **Testing**: pytest, pytest-asyncio, Hypothesis
-- **CI**: GitHub Actions
-- **Engine**: Pure Python, network-free, deterministic rules
+**BriefReady** masks personal details first, runs a deterministic, network-free rules engine backed by a **Trust Gate**, walks you through hidden scope and unanswered questions **one question at a time**, lets you edit the final checklist, and exports either a **copyable freelancer brief** or a **contract-ready Statement of Work PDF** with signature blocks.
 
-## Project Structure
+---
 
+## Core Principles
+
+| Principle | How BriefReady Enforces It |
+| --- | --- |
+| **Assumptions ≠ Facts** | Vague/hedge terms (English & Hinglish like `"maybe"`, `"around"`, `"quickly"`, `"shayad"`) cap items at **Unclear**, never **Confirmed**. |
+| **Exact-Span Evidence** | Every non-missing claim carries `{text, start, end}` offsets verified verbatim against `masked_text`. |
+| **Hidden Scope Never Assumed** | Implied work (e.g., payments, hosting, SEO, auth) is marked **Needs confirmation** with a clarifying question. |
+| **Privacy-First** | UPI IDs, emails, phone numbers, URLs, `@handles`, and long numeric IDs are masked in memory before analysis. Raw request text is never written to disk or logged. |
+| **Pure, Network-Free Engine** | `backend/app/engine/` makes zero HTTP/network calls (enforced by AST tests in `backend/tests/test_ast_no_network.py`). |
+| **Fail-Open AI** | Optional OpenAI-compatible / NVIDIA NIM enhancement sits behind a circuit breaker and falls back seamlessly to rules-only if unconfigured or unavailable. |
+
+---
+
+## User Flow
+
+```mermaid
+flowchart LR
+    A["Landing Page (/)"] -->|"Get Started"| B["Dashboard (/dashboard.html)"]
+    B -->|"Paste request / preset"| C["PII Masker & Rules Engine"]
+    C --> D["Guided Clarification Form<br/>(1 question at a time)"]
+    D -->|"Multi-select + conflict checks"| E["Final Review Checklist<br/>(Confirmed / Needs Conf. / Missing)"]
+    E -->|"Inline edit"| E
+    E --> F["Copy for Freelancer"]
+    E --> G["Download Contract PDF"]
 ```
-hackathon-starter/
-├── .github/workflows/ci.yml      # GitHub Actions CI
-├── backend/
-│   ├── app/
-│   │   ├── main.py               # FastAPI app entry point
-│   │   ├── api.py                # API routes (/api/analyse, /api/health, /api/merge)
-│   │   ├── contracts.py          # Shared Pydantic models (DO NOT EDIT without approval)
-│   │   ├── engine/
-│   │   │   ├── __init__.py
-│   │   │   ├── analyse.py        # Main analyse function (Arkajit)
-│   │   │   ├── extractors.py     # Typed extractors (durations, counts, budgets)
-│   │   │   ├── silence.py        # Core evidence detection
-│   │   │   ├── negation_modality.py  # Negation & modality
-│   │   │   ├── trust_gate.py     # Span verification & status capping
-│   │   │   ├── hidden_scope.py   # Hidden scope detection
-│   │   │   ├── questions_brief.py # Question ranking & brief generation
-│   │   │   └── _dev_kb.py        # Inline KB for development
-│   │   ├── kb/
-│   │   │   ├── loader.py         # Knowledge base loader
-│   │   │   ├── *.json            # Decisions, vague terms, hidden triggers
-│   │   ├── privacy/
-│   │   │   ├── masker.py         # PII masking (regex-based)
-│   │   │   └── cache.py          # In-memory TTL cache
-│   │   └── rate_limiter.py       # Per-IP rate limiting
-│   ├── tests/
-│   │   ├── test_masker.py        # Masker unit tests
-│   │   ├── test_cache.py         # Cache unit tests
-│   │   ├── test_api.py           # API integration tests
-│   │   ├── test_engine.py        # Engine tests (golden + Hypothesis)
-│   │   └── test_ast_no_network.py # AST test for forbidden imports
-│   ├── requirements.txt
-│   └── pyproject.toml            # Project config
-├── frontend/
-│   ├── index.html                # Main UI
-│   ├── css/main.css              # Styles
-│   └── js/main.js                # Vanilla JS (ES modules)
-├── fixtures/
-│   └── analyse_example.json      # Golden example response
-├── docs/
-│   └── AI_USAGE.md               # AI usage log
-├── .env.example                  # Environment template
-├── .gitignore
-├── CLAUDE.md                     # Project instructions
-├── pyproject.toml                # Root config
-└── README.md
-```
+
+1. **Landing Page (`/`)** — Overview of capabilities with **Get Started →** and **Try with a sample** (`/dashboard.html?sample=1`).
+2. **Paste Client Request** — Auto-detects project domain (`web`, `ecommerce`) or pick manually; built-in presets for *Hedged*, *Negated ("no login")*, *E-commerce*, and *Hinglish*.
+3. **Guided Clarification Form** — Presents one question at a time covering both **Hidden scope** prompts and unanswered **Questions**, with:
+   - Progress bar & priority badge (`Blocking`, `Important`, `Nice to have`, `Hidden scope`)
+   - Clickable option pills + free-text input
+   - **Multi-select support** on multi-value decisions (features, payments, shipping, SEO, analytics, tech stack, etc.)
+   - **Conflict prevention** (exclusive options like `"Not sure yet"` / `"Nothing excluded"` / `"No preference"` clear other picks; mutually exclusive groups auto-deselect conflicting tiers)
+4. **Final Review Checklist** — Cleanly grouped into **Confirmed**, **Needs confirmation / Unclear**, and **Missing** with inline **Edit** (update value & status) on every row.
+5. **Finalize & Share** — **Copy for Freelancer** (structured plain text for WhatsApp/Email/Slack) or **Download Contract PDF** (zero-dependency pure-Python PDF 1.4 Statement of Work with scope tables, terms, and signature lines).
+
+---
+
+## Key Features
+
+- **Zero-dependency Contract PDF Generator** — [backend/app/pdf_generator.py](backend/app/pdf_generator.py) generates real multi-page PDF 1.4 documents with brand earth-tone styling, grouped scope tables, terms, and Client / Freelancer signature blocks (no LaTeX or external PDF library needed).
+- **Local PII Masking** — [backend/app/privacy/masker.py](backend/app/privacy/masker.py) redacts 6+ sensitive patterns with exact post-redaction offsets.
+- **In-Memory TTL Cache & Rate Limiting** — [backend/app/privacy/cache.py](backend/app/privacy/cache.py) (15-min TTL, LRU cap 200) and [backend/app/rate_limiter.py](backend/app/rate_limiter.py).
+- **Domain Knowledge Bases & Hinglish Support** — Modular JSON packs under [backend/app/kb/](backend/app/kb/) covering universal core, web, e-commerce, vague/hedge terms, and hidden-scope triggers.
+- **Accessible, Zero-Build Frontend** — Plain HTML/CSS/Vanilla ES modules with design tokens ([frontend/css/tokens.css](frontend/css/tokens.css)), keyboard navigation, and WCAG AA contrast verified by [frontend/tools/check_contrast.py](frontend/tools/check_contrast.py).
+
+---
 
 ## Quick Start
 
 ### Prerequisites
+- Python **3.11+**
 
-- Python 3.11+
-- uv (recommended) or pip
-
-### Installation
-
+### 1. Install dependencies
 ```bash
-# Clone and enter directory
-cd hackathon-starter
-
-# Install dependencies (using uv)
+# With uv (recommended)
 uv sync --dev
 
-# Or with pip
+# Or with pip inside a virtual environment
 pip install -e ".[dev]"
 ```
 
-### Configuration
-
+### 2. Configure environment (optional)
 ```bash
-# Copy example env file (no secrets required for Phase 1)
 cp .env.example .env
 ```
+No API key is required — the rules engine works completely offline.
 
-### Run Development Server
-
+### 3. Start the server
 ```bash
-# From project root
-uvicorn backend.app.main:app --reload
+# Local only
+venv/bin/uvicorn backend.app.main:app --reload --port 8000
+
+# Accessible from other devices on the same Wi-Fi / LAN
+venv/bin/uvicorn backend.app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Server starts at: **http://localhost:8000**
+Open:
+- **Landing page:** http://localhost:8000
+- **Dashboard:** http://localhost:8000/dashboard.html
+- **Interactive API docs:** http://localhost:8000/docs
+- **Health check:** http://localhost:8000/api/health
 
-- Frontend UI: http://localhost:8000
-- API docs: http://localhost:8000/docs
-- Health check: http://localhost:8000/api/health
-
-### Run Tests
-
+### 4. Run tests & contrast check
 ```bash
-# From project root
-cd backend
-pytest -v
-
-# Or from root with working directory
-pytest backend/tests -v
+venv/bin/pytest -q
+venv/bin/python frontend/tools/check_contrast.py
 ```
 
-### Code Quality
+---
 
-```bash
-# Lint
-ruff check .
+## Optional AI Configuration (OpenAI-Compatible / NVIDIA NIM)
 
-# Format
-ruff format .
+Add these variables to your local `.env` (never commit `.env`) and restart the server:
 
-# Type check (if using mypy)
-# mypy backend/app
+```env
+AI_BASE_URL=https://integrate.api.nvidia.com/v1
+AI_API_KEY=nvapi-YOUR_KEY_HERE
+AI_MODEL=meta/llama-3.1-70b-instruct
+AI_TIMEOUT_SECONDS=15
 ```
+
+All outgoing AI payloads contain **only PII-masked text and structured decision metadata**, pass through the Trust Gate on return, and automatically fall back to rules-only on error or timeout.
+
+---
 
 ## API Endpoints
 
-### `GET /api/health`
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/health` | Service health check |
+| `POST` | `/api/analyse` | Mask PII, run rules engine (and optional AI), return evidence, hidden scope, questions, and brief |
+| `POST` | `/api/merge` | Merge client reply / clarification form answers into the existing analysis |
+| `POST` | `/api/export` | Generate and return a contract-ready PDF (`application/pdf`, base64-encoded) |
+| `POST` | `/api/ai-preview` | Preview the masked payload that would be sent to an AI provider |
 
-Health check.
+---
 
-**Response:**
-```json
-{"status": "ok", "service": "briefready"}
+## Project Structure
+
+```text
+hackathon-starter/
+├── backend/
+│   ├── app/
+│   │   ├── main.py                  # FastAPI entry point & static frontend mount
+│   │   ├── api.py                   # /api/health, /api/analyse, /api/merge, /api/export, /api/ai-preview
+│   │   ├── contracts.py             # Shared Pydantic v2 models
+│   │   ├── pdf_generator.py         # Zero-dependency pure-Python PDF 1.4 contract generator
+│   │   ├── rate_limiter.py          # Per-IP rate limiting
+│   │   ├── ai/                      # Optional OpenAI-compatible / NVIDIA NIM client & prompts
+│   │   ├── engine/                  # Network-free rules engine, extractors, trust gate, merge
+│   │   ├── kb/                      # Universal, web, e-commerce & Hinglish JSON knowledge bases
+│   │   └── privacy/                 # Regex PII masker & in-memory TTL cache
+│   └── tests/                       # 116 pytest + Hypothesis tests (incl. AST no-network check)
+├── frontend/
+│   ├── index.html                   # Landing page (Get Started -> /dashboard.html)
+│   ├── dashboard.html               # Guided Clarification Form & Final Review Checklist
+│   ├── css/                         # Design tokens & responsive styles (WCAG AA)
+│   ├── js/                          # Vanilla ES modules (main.js, merge.js, brief-actions.js, tone-selector.js)
+│   ├── fixtures/ & mock/            # Sample analysis & preview payloads
+│   └── tools/check_contrast.py      # Automated WCAG contrast verifier
+├── fixtures/analyse_example.json    # Golden test fixture
+├── docs/DEMO.md                     # Demo walkthrough script
+├── PRIVACY_AUDIT.md                 # Data flow & PII masking audit
+├── pyproject.toml                   # Project & pytest/ruff configuration
+└── .env.example                     # Safe environment variable template
 ```
 
-### `POST /api/analyse`
+---
 
-Analyse a project request.
+## Privacy & Security
 
-**Request:**
-```json
-{
-  "text": "Build a modern website quickly.",
-  "session_id": "unique-session-id",
-  "domain": "web",
-  "ai_opt_in": false
-}
-```
+See [PRIVACY_AUDIT.md](PRIVACY_AUDIT.md) for full details on data flows, PII masking patterns, cache TTL/LRU limits, and no-logging guarantees. `.env`, `venv/`, `.venv/`, and cache directories are excluded via [.gitignore](.gitignore).
 
-**Response:** `AnalyseResponse` (see `backend/app/contracts.py`)
+---
 
-Key fields:
-- `masked_text`: Input with PII replaced by placeholders
-- `redactions`: List of what was masked and where
-- `points`: Extracted decisions with status (Confirmed/Unclear/Missing/Needs confirmation)
-- `hidden_scope`: Implied work that needs confirmation
-- `questions`: Ranked questions for the client
-- `brief`: Draft brief with checklist
+## Team
 
-### `POST /api/merge` (Phase 2 - Not Implemented)
-
-Merge a client reply into the analysis.
-
-## PII Masking
-
-The masker replaces:
-- **Emails**: `user@example.com` → `[EMAIL_1]`
-- **Phones**: `+91 9876543210` → `[PHONE_1]`
-- **URLs**: `https://example.com` → `[URL_1]`
-- **UPI IDs**: `name@bank` → `[UPI_1]`
-- **Handles**: `@username` → `[HANDLE_1]`
-- **Long numbers**: `123456789012` → `[NUMBER_1]`
-
-Offsets in redactions refer to the **masked text**.
-
-## Golden Example
-
-Input: `"Build a modern website quickly."`
-
-Expected output (abbreviated):
-- **Confirmed**: `core.deliverable` = "website" (required)
-- **Unclear**: `web.design_style` = "modern" (ambiguous), `core.deadline` = "quickly" (ambiguous)
-- **Missing**: `web.page_count`, `web.features`, `core.content_owner`, `core.budget`, `core.revisions`, `core.definition_of_done`, `web.tech_stack`
-- **Hidden scope**: Website implies responsive design, cross-browser testing, SEO, analytics
-- **Questions**: 9 ranked questions (3 Blocking, 4 Important, 2 Nice to have)
-- **Brief**: Deliverable = "website", everything else "To be confirmed"
-
-See `fixtures/analyse_example.json` for full structure.
-
-## Development Notes
-
-### Non-Negotiable Rules
-
-1. **Confirmed** only if: exact span in masked_text, negation_status=false, modality=required, no unresolved vague/hedge terms
-2. **Hidden scope** is NEVER a requirement — always "Needs confirmation" + question
-3. **AI OFF by default** — rules-only path works with zero network calls
-4. **Engine package** must NOT import network libraries (httpx, requests, aiohttp, urllib, socket)
-5. **Never store request text** on disk or in logs
-6. **UI inserts text with textContent only** — never innerHTML
-7. **Don't edit `contracts.py`** without approval from Arkajit and Tapabrata
-8. **Small commits** with clear messages
-9. **Log AI usage** in `docs/AI_USAGE.md`
-
-### Swap Points
-
-- `backend/app/engine/analyse.py` — Main engine entry point (Arkajit)
-- `backend/app/kb/*.json` — Extend knowledge base (Tapabrata)
-- `backend/app/api.py` — Add `/api/merge` endpoint (Phase 2)
-
-### Team Areas
-
-| Area | Owner | Files |
-|------|-------|-------|
-| Backend API, masking, cache, CI | Aveek | `backend/app/main.py`, `api.py`, `privacy/*`, `rate_limiter.py`, tests, `.github/workflows/ci.yml` |
-| Engine (pure functions) | Arkajit | `backend/app/engine/` |
-| Knowledge base | Tapabrata | `backend/app/kb/*.json`, `loader.py` |
-| Frontend | Aniket | `frontend/*` |
-
-## License
-
-MIT (or as determined by hackathon rules)
+**Srijita, Anjali, Aniket, Aveek, Arkajit, Tapabrata**

@@ -52,11 +52,24 @@ def find_keyword_spans(text: str, keywords: list[str]) -> list[Span]:
     return deduped
 
 
+def _same_sentence_window(text: str, start_idx: int, end_idx: int, window: int = 50) -> str:
+    """Return text within `window` chars around [start_idx:end_idx] without crossing sentence boundaries."""
+    sent_start = max(0, start_idx - window)
+    sent_end = min(len(text), end_idx + window)
+    for pos in range(start_idx - 1, sent_start - 1, -1):
+        if text[pos] in ".!?\n":
+            sent_start = pos + 1
+            break
+    for pos in range(end_idx, sent_end):
+        if text[pos] in ".!?\n":
+            sent_end = pos
+            break
+    return text[sent_start:sent_end].lower()
+
+
 def find_vague_terms_near_span(text: str, span: Span, vague_terms: list[VagueTerm], window: int = 50, decision_id: str | None = None) -> list[VagueTerm]:
-    """Find vague/hedge terms near a span that are relevant to the given decision_id."""
-    start = max(0, span.start - window)
-    end = min(len(text), span.end + window)
-    window_text = text[start:end].lower()
+    """Find vague/hedge terms near a span (within the same sentence) relevant to decision_id."""
+    window_text = _same_sentence_window(text, span.start, span.end, window)
 
     found = []
     for vt in vague_terms:

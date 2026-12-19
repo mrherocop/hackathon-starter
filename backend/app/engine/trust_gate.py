@@ -44,10 +44,18 @@ def verify_span(masked_text: str, item: EvidenceItem) -> tuple[bool, Optional[st
 
 
 def find_vague_terms_near_span(masked_text: str, span: Span, window: int = 50, decision_id: str | None = None) -> list[VagueTerm]:
-    """Find vague/hedge terms near a span that are relevant to the given decision_id."""
-    start = max(0, span.start - window)
-    end = min(len(masked_text), span.end + window)
-    window_text = masked_text[start:end].lower()
+    """Find vague/hedge terms near a span (within the same sentence) relevant to decision_id."""
+    sent_start = max(0, span.start - window)
+    sent_end = min(len(masked_text), span.end + window)
+    for pos in range(span.start - 1, sent_start - 1, -1):
+        if masked_text[pos] in ".!?\n":
+            sent_start = pos + 1
+            break
+    for pos in range(span.end, sent_end):
+        if masked_text[pos] in ".!?\n":
+            sent_end = pos
+            break
+    window_text = masked_text[sent_start:sent_end].lower()
 
     found = []
     for vt in VAGUE_TERMS:

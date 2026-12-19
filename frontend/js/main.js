@@ -3170,6 +3170,23 @@ function renderFinalChecklist(data) {
                 val.textContent = field.value || "To be confirmed";
                 main.append(lbl, val);
 
+                // Show exact-span quote, modality, negation, and provenance from the matching EvidenceItem
+                const pt = (data.points || []).find((p) => p.decision_id === field.decision_id);
+                if (pt) {
+                    const metaParts = [];
+                    if (pt.exact_text_span?.text) metaParts.push(`Quote: "${pt.exact_text_span.text}"`);
+                    if (pt.modality && pt.modality !== "none") metaParts.push(pt.modality);
+                    if (pt.negation_status) metaParts.push("negated");
+                    if (pt.source) metaParts.push(`source: ${pt.source}`);
+                    if (pt.note && pt.note !== "Not mentioned in request") metaParts.push(pt.note);
+                    if (metaParts.length > 0) {
+                        const meta = document.createElement("span");
+                        meta.className = "checklist-row-meta";
+                        meta.textContent = metaParts.join(" · ");
+                        main.appendChild(meta);
+                    }
+                }
+
                 const actions = document.createElement("div");
                 actions.className = "checklist-row-actions";
                 const editBtn = document.createElement("button");

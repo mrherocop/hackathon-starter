@@ -213,14 +213,14 @@ def generate_contract_pdf(version: "Version", include_checklist: bool = True) ->
     # --- Header Banner ---
     banner_h = 68
     pdf.rect(MARGIN_LEFT, pdf.y - banner_h, CONTENT_WIDTH, banner_h, fill=INK)
-    pdf.text(MARGIN_LEFT + 18, pdf.y - 28, "PROJECT BRIEF & SCOPE AGREEMENT", font="F2", size=16, color=(0.996, 0.98, 0.88))
+    pdf.text(MARGIN_LEFT + 18, pdf.y - 28, "PROJECT BRIEF & SCOPE SUMMARY", font="F2", size=16, color=(0.996, 0.98, 0.88))
     pdf.text(MARGIN_LEFT + 18, pdf.y - 47, f"BriefReady  |  {label}  |  Date: {created_date}  |  Ref: {version_id}", font="F1", size=9, color=TEA_GREEN)
     pdf.y -= banner_h + 18
 
     # Intro bar
     pdf.rect(MARGIN_LEFT, pdf.y - 34, CONTENT_WIDTH, 34, fill=PAPAYA, stroke=BORDER, line_width=0.6)
     pdf.text(MARGIN_LEFT + 12, pdf.y - 14, f"Detected Project Type: {domains}", font="F2", size=9, color=INK)
-    pdf.text(MARGIN_LEFT + 12, pdf.y - 26, "Items marked 'Missing' or 'Needs confirmation' are excluded from scope until confirmed in writing.", font="F3", size=8.5, color=MUTED)
+    pdf.text(MARGIN_LEFT + 12, pdf.y - 26, "Draft scope summary for clarification only (not a legal contract). Unconfirmed items are excluded until agreed.", font="F3", size=8.3, color=MUTED)
     pdf.y -= 50
 
     # Group brief fields by status
@@ -332,7 +332,7 @@ def generate_contract_pdf(version: "Version", include_checklist: bool = True) ->
 
     # Signature Block
     pdf.ensure_space(110)
-    pdf.text(MARGIN_LEFT, pdf.y - 11, "6. ACCEPTANCE & SIGNATURES", font="F2", size=10.5, color=INK)
+    pdf.text(MARGIN_LEFT, pdf.y - 11, "6. SCOPE CONFIRMATION & SIGN-OFF", font="F2", size=10.5, color=INK)
     pdf.y -= 26
 
     box_w = (CONTENT_WIDTH - 24) / 2
