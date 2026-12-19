@@ -1,0 +1,71 @@
+[
+  {
+    "trigger": "landing page",
+    "implications": [
+      "Hero section with clear value proposition",
+      "Call-to-action (CTA) optimization",
+      "Lead capture form with validation",
+      "Social proof (testimonials, logos, numbers)",
+      "Feature/benefit sections",
+      "FAQ section",
+      "Footer with links and legal",
+      "A/B testing setup",
+      "Conversion tracking (UTM, events)",
+      "Fast load time optimization (<3s)"
+    ],
+    "question": "Should the landing page include hero/CTA, lead capture, social proof, features, FAQ, footer, A/B testing, conversion tracking, and performance optimization?",
+    "domain": "web"
+  },
+  {
+    "trigger": "dashboard",
+    "implications": [
+      "Role-based access control (RBAC)",
+      "Data visualization (charts, tables, metrics)",
+      "Real-time updates (WebSockets/SSE)",
+      "Export functionality (CSV, PDF, Excel)",
+      "Filtering, sorting, pagination",
+      "Customizable widgets/layout",
+      "Keyboard shortcuts",
+      "Dark/light theme",
+      "Responsive down to tablet",
+      "Audit logging"
+    ],
+    "question": "Should the dashboard include RBAC, data visualization, real-time updates, export, filtering, customization, keyboard shortcuts, theming, tablet responsiveness, and audit logging?",
+    "domain": "web"
+  },
+  {
+    "trigger": "blog",
+    "implications": [
+      "CMS for content editing (rich text, markdown, blocks)",
+      "Categories, tags, series",
+      "Author profiles and multi-author support",
+      "SEO fields per post (meta, OG, Twitter cards)",
+      "Reading time estimation",
+      "Related posts",
+      "Newsletter signup integration",
+      "RSS/Atom feed",
+      "Syntax highlighting for code",
+      "Image optimization and CDN",
+      "Scheduled publishing"
+    ],
+    "question": "Should the blog include CMS, categories/tags, authors, SEO fields, reading time, related posts, newsletter, RSS, syntax highlighting, image CDN, and scheduled publishing?",
+    "domain": "web"
+  },
+  {
+    "trigger": "portfolio",
+    "implications": [
+      "Project case studies (problem, process, outcome)",
+      "Image galleries with lightbox",
+      "Video embed support",
+      "Filterable by category/tech/role",
+      "Client testimonials",
+      "Services/offerings page",
+      "Contact/availability form",
+      "Resume/CV download",
+      "Social links",
+      "Analytics for project views"
+    ],
+    "question": "Should the portfolio include case studies, galleries, video embeds, filtering, testimonials, services page, contact form, CV download, social links, and view analytics?",
+    "domain": "web"
+  }
+]

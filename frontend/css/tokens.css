@@ -1,0 +1,75 @@
+/**
+ * BriefReady Design Tokens
+ * Light theme only — system font stack, WCAG AA contrast
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Brand palette */
+  --tea-green:    #ccd5ae;
+  --beige:        #e9edc9;
+  --cornsilk:     #fefae0;
+  --papaya-whip:  #faedcd;
+  --light-bronze: #d4a373;
+
+  /* Derived neutrals */
+  --ink:          #2b3320;
+  --ink-muted:    #5b6648;
+  --line:         #ccd5ae;
+  --line-strong:  #7d8a5a;
+  --bronze-dark:  #c4905c;
+
+  /* Status colours (always paired with text + icon) */
+  --status-confirmed-bg:              #ccd5ae;
+  --status-confirmed-text:            #1f3a12;
+  --status-confirmed-border:          #7d8a5a;
+
+  --status-unclear-bg:                #faedcd;
+  --status-unclear-text:              #6b4413;
+  --status-unclear-border:            #a87643;
+
+  --status-missing-bg:                #f2d3c4;
+  --status-missing-text:              #7a2a14;
+  --status-missing-border:            #b06c55;
+
+  --status-needs-confirmation-bg:     #d9e0e6;
+  --status-needs-confirmation-text:   #2c4256;
+  --status-needs-confirmation-border: #718599;
+
+  --status-ai-bg:                     #e6dcec;
+  --status-ai-text:                   #4a2f5c;
+  --status-ai-border:                 #8a6f99;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Radii & shadow */
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+  --shadow-soft: 0 4px 16px rgba(43, 51, 32, 0.08);
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --font-size-sm: 0.875rem;   /* 14px */
+  --font-size-base: 1rem;     /* 16px */
+  --font-size-xl: 1.25rem;    /* 20px section title */
+  --font-size-2xl: 1.75rem;   /* 28px page title */
+  --line-height: 1.5;
+
+  /* Single transition */
+  --transition: 150ms ease;
+
+  /* Layout */
+  --max-width-content: 1100px;
+  --max-width-input: 760px;
+  --tap-target: 40px;
+}

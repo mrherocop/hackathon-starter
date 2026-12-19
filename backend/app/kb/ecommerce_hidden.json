@@ -1,0 +1,58 @@
+[
+  {
+    "trigger": "payment",
+    "implications": [
+      "Payment gateway integration (Stripe, Razorpay, PayPal)",
+      "PCI DSS compliance requirements",
+      "Webhook handling for payment events",
+      "Refund and dispute management",
+      "Subscription/recurring billing support",
+      "Multi-currency support",
+      "Payment method storage (tokenization)"
+    ],
+    "question": "Should the payment system include gateway integration, PCI compliance, webhooks, refunds, subscriptions, multi-currency, and tokenized payment methods?",
+    "domain": "ecommerce"
+  },
+  {
+    "trigger": "shipping",
+    "implications": [
+      "Shipping zone and rate configuration",
+      "Real-time carrier rates (FedEx, UPS, DHL, India Post)",
+      "Free shipping thresholds",
+      "Package tracking integration",
+      "International shipping and customs",
+      "Local pickup option",
+      "Shipping insurance"
+    ],
+    "question": "Should shipping include zone-based rates, real-time carrier rates, free shipping thresholds, tracking, international shipping, local pickup, and insurance?",
+    "domain": "ecommerce"
+  },
+  {
+    "trigger": "inventory",
+    "implications": [
+      "Stock level tracking per variant",
+      "Low stock alerts",
+      "Backorder management",
+      "Bundle/kits support",
+      "Multi-location inventory",
+      "Reservation/hold logic",
+      "Inventory sync with POS/ERP"
+    ],
+    "question": "Should inventory include stock tracking, low stock alerts, backorders, bundles, multi-location, reservations, and POS/ERP sync?",
+    "domain": "ecommerce"
+  },
+  {
+    "trigger": "customer account",
+    "implications": [
+      "Order history and reordering",
+      "Wishlist/saved items",
+      "Address book management",
+      "Loyalty/rewards program",
+      "Referral program",
+      "GDPR/privacy compliance (data export, deletion)",
+      "Guest checkout option"
+    ],
+    "question": "Should customer accounts include order history, wishlist, addresses, loyalty program, referrals, GDPR compliance, and guest checkout?",
+    "domain": "ecommerce"
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "trigger": "online store",
+    "implications": ["payments", "shipping", "returns"],
+    "question": "Should customers be able to pay on the site, or is this a display-only catalogue?",
+    "domain": "ecommerce"
+  },
+  {
+    "trigger": "login",
+    "implications": ["password reset", "account management"],
+    "question": "What authentication methods will be required for users?",
+    "domain": "web"
+  },
+  {
+    "trigger": "admin panel",
+    "implications": ["user management", "content management", "settings"],
+    "question": "What administrative functions should be available in the admin panel?",
+    "domain": "web"
+  },
+  {
+    "trigger": "booking",
+    "implications": ["calendar", "availability", "payment"],
+    "question": "How should booking functionality work?",
+    "domain": "web"
+  },
+  {
+    "trigger": "blog",
+    "implications": ["content management", "publishing", "comments"],
+    "question": "Who will manage the blog content and publishing process?",
+    "domain": "web"
+  },
+  {
+    "trigger": "multi-language",
+    "implications": ["translation", "localization", "language selection"],
+    "question": "Which languages should the site support?",
+    "domain": "web"
+  },
+  {
+    "trigger": "app",
+    "implications": ["mobile app", "responsive design", "app-specific features"],
+    "question": "Should this be a mobile app or responsive web app?",
+    "domain": "web"
+  }
+]

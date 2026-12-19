@@ -1,0 +1,86 @@
+[
+  {
+    "id": "core.deliverable",
+    "label": "Deliverable",
+    "tier": "universal",
+    "domain": "web",
+    "keywords": ["website", "site", "app", "product"],
+    "question": "What is the primary deliverable the client wants?",
+    "priority": "Blocking",
+    "weight": 10,
+    "activates_on": ["website", "site", "app", "product"],
+    "options": ["A specific website", "A web application", "A mobile app", "Other"]
+  },
+  {
+    "id": "core.deadline",
+    "label": "Deadline",
+    "tier": "universal",
+    "domain": "web",
+    "keywords": ["deadline", "due date", "by", "when"],
+    "question": "What is the deadline for delivery?",
+    "priority": "Blocking",
+    "weight": 9,
+    "activates_on": ["deadline", "due date", "by", "when"],
+    "options": ["A specific date", "1 week", "2 weeks", "1 month", "Other"]
+  },
+  {
+    "id": "core.budget",
+    "label": "Budget",
+    "tier": "universal",
+    "domain": "web",
+    "keywords": ["budget", "cost", "price", "fee"],
+    "question": "What is the budget for this project?",
+    "priority": "Important",
+    "weight": 8,
+    "activates_on": ["budget", "cost", "price", "fee"],
+    "options": ["Fixed budget", "Hourly rate", "Project-based pricing", "Other"]
+  },
+  {
+    "id": "core.revisions",
+    "label": "Revisions",
+    "tier": "universal",
+    "domain": "web",
+    "keywords": ["revision", "change", "modify", "update"],
+    "question": "How many rounds of revisions are included?",
+    "priority": "Nice to have",
+    "weight": 7,
+    "activates_on": ["revision", "change", "modify", "update"],
+    "options": ["Unlimited", "3 rounds", "5 rounds", "Other"]
+  },
+  {
+    "id": "core.content_owner",
+    "label": "Content Owner",
+    "tier": "universal",
+    "domain": "web",
+    "keywords": ["content", "text", "images", "logo", "materials"],
+    "question": "Who will provide the content (text, images, logo)?",
+    "priority": "Blocking",
+    "weight": 9,
+    "activates_on": ["content", "text", "images", "logo", "materials"],
+    "options": ["Client", "Contractor", "Third party", "Other"]
+  },
+  {
+    "id": "core.definition_of_done",
+    "label": "Definition of Done",
+    "tier": "universal",
+    "domain": "web",
+    "keywords": ["done", "complete", "finished", "ready"],
+    "question": "What does 'done' mean for this project?",
+    "priority": "Blocking",
+    "weight": 10,
+    "activates_on": ["done", "complete", "finished", "ready"],
+    "options": ["All features implemented", "Core features only", "Minimum viable product", "Other"]
+  },
+  {
+    "id": "core.approvals",
+    "label": "Approvals",
+    "tier": "universal",
+    "domain": "web",
+    "keywords": ["approval", "sign off", "agree", "confirm"],
+    "question": "Who needs to approve the final deliverable?",
+    "priority": "Important",
+    "weight": 8,
+    "activates_on": ["approval", "sign off", "agree", "confirm"],
+    "options": ["Client", "Stakeholders", "Legal", "Other"]
+  }
+]
