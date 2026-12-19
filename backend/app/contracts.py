@@ -91,10 +91,13 @@ class AIEnhanceRequest(BaseModel):
 
 
 class AIEnhanceResponse(BaseModel):
-    suggestions: list[EvidenceItem]
-    model: str
-    latency_ms: int
+    suggestions: list[EvidenceItem] = []
+    model: str = "rules-only"
+    latency_ms: int = 0
     truncated: bool = False
+    # Optional fields for question-level AI enhancement (used by engine.apply_ai)
+    reworded: list[Question] = []
+    extra: list[Question] = []
 
 
 class BriefField(BaseModel):
