@@ -236,3 +236,53 @@ async def merge_reply(
     )
 
     return response
+
+
+@router.post("/api/export")
+async def export_brief_endpoint(
+    payload: dict,
+    _rate_limit: Annotated[None, Depends(rate_limit_dependency)],
+) -> dict:
+    """Export a project brief as a contract-ready PDF (base64)."""
+    import base64
+    from types import SimpleNamespace
+    from backend.app.contracts import Brief, BriefField, HiddenScopeItem, Span
+    from backend.app.pdf_generator import generate_contract_pdf
+
+    version_data = payload.get("version") or {}
+    include_checklist = bool(payload.get("include_checklist", True))
+
+    brief_data = version_data.get("brief") or {}
+    fields = [BriefField(**f) for f in (brief_data.get("fields") or [])]
+    checklist = list(brief_data.get("checklist") or [])
+
+    hidden_items = []
+    for hs in version_data.get("hidden_scope") or []:
+        if isinstance(hs, dict) and hs.get("trigger_span"):
+            hidden_items.append(HiddenScopeItem(**hs))
+        elif isinstance(hs, dict):
+            hidden_items.append(
+                HiddenScopeItem(
+                    trigger_span=Span(text=hs.get("trigger", "Implied scope"), start=0, end=0),
+                    implications=list(hs.get("implications") or []),
+                    question=hs.get("question") or "Confirm this implied scope item?",
+                )
+            )
+
+    version_obj = SimpleNamespace(
+        version_id=version_data.get("version_id") or "draft",
+        detected_domains=list(version_data.get("detected_domains") or []),
+        brief=Brief(fields=fields, checklist=checklist),
+        hidden_scope=hidden_items,
+        version_meta=SimpleNamespace(
+            created_at=(version_data.get("version_meta") or {}).get("created_at", ""),
+            label=(version_data.get("version_meta") or {}).get("label"),
+        ) if version_data.get("version_meta") else None,
+    )
+
+    pdf_bytes = generate_contract_pdf(version_obj, include_checklist=include_checklist)
+    return {
+        "content": base64.b64encode(pdf_bytes).decode("ascii"),
+        "content_type": "application/pdf",
+        "filename": f"brief-contract-{version_obj.version_id}.pdf",
+    }

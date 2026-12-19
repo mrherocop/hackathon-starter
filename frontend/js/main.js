@@ -581,6 +581,11 @@ async function init() {
 
     updateCharCount();
     validateInput();
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("sample") === "1" && !currentResponse) {
+        handleTrySample();
+    }
 }
 
 function updateOfflineBanner() {
@@ -612,6 +617,11 @@ function handleInputChange() {
     }
     updateCharCount();
     validateInput();
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("sample") === "1" && !currentResponse) {
+        handleTrySample();
+    }
 }
 
 function updateCharCount() {
@@ -1458,6 +1468,9 @@ function resetUIAndTransientState() {
     editRequestBtn?.classList.add("hidden");
     analyseBtn?.classList.remove("hidden");
     resultsSection.classList.add("hidden");
+    clarifyCompletedOnce = false;
+    document.getElementById("clarify-form-section")?.classList.add("hidden");
+    document.getElementById("final-checklist-section")?.classList.add("hidden");
 
     const mergeSection = document.getElementById("merge-section");
     if (mergeSection) mergeSection.hidden = true;
@@ -1764,9 +1777,14 @@ function renderResults(data) {
     renderChangeLog(appState.changeLog);
 
     const mergeSection = document.getElementById("merge-section");
-    if (mergeSection) mergeSection.hidden = false;
+    if (mergeSection) mergeSection.hidden = true;
 
     updateAppStateFromResponse(data);
+    if (!clarifyCompletedOnce) {
+        initClarifyForm(data);
+    } else {
+        renderFinalChecklist(data);
+    }
 }
 
 function renderDetectedDomains(domains) {
@@ -2670,6 +2688,551 @@ function announce(message) {
     liveRegion.textContent = message;
     document.body.appendChild(liveRegion);
     setTimeout(() => liveRegion.remove(), 1000);
+}
+
+// ===== Guided Clarification Form (One Question at a Time) + Final Checklist =====
+let clarifyItems = [];
+let clarifyIndex = 0;
+let clarifyAnswers = {};
+let clarifyListenersBound = false;
+let clarifyCompletedOnce = false;
+let checklistListenersBound = false;
+
+const MULTI_SELECT_DECISIONS = new Set([
+    "web.features",
+    "payments",
+    "shipping",
+    "core.definition_of_done",
+    "core.scope_boundary",
+    "web.design_style",
+    "web.responsive",
+    "web.seo",
+    "web.analytics",
+    "web.tech_stack",
+]);
+
+const EXCLUSIVE_OPTIONS = new Set([
+    "Not sure yet",
+    "Not defined yet",
+    "Nothing excluded",
+    "No preference",
+    "Not needed",
+    "None needed",
+]);
+
+const MUTUALLY_EXCLUSIVE_GROUPS = {
+    "web.responsive": [
+        ["Mobile only", "Mobile + Desktop", "Mobile + Tablet + Desktop"],
+    ],
+    "web.seo": [
+        ["Meta tags only", "Meta + sitemap + robots.txt", "Full technical SEO (schema, structured data, Core Web Vitals)"],
+    ],
+};
+
+function isMultiSelectItem(item) {
+    return item && item.kind === "question" && MULTI_SELECT_DECISIONS.has(item.id);
+}
+
+function parseMultiAnswer(value) {
+    if (!value) return [];
+    return value.split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+function resolveMultiSelectConflicts(decisionId, selectedSet, toggledOpt) {
+    if (EXCLUSIVE_OPTIONS.has(toggledOpt)) {
+        return new Set([toggledOpt]);
+    }
+    for (const ex of EXCLUSIVE_OPTIONS) {
+        selectedSet.delete(ex);
+    }
+    const groups = MUTUALLY_EXCLUSIVE_GROUPS[decisionId] || [];
+    for (const group of groups) {
+        if (group.includes(toggledOpt)) {
+            for (const other of group) {
+                if (other !== toggledOpt) selectedSet.delete(other);
+            }
+        }
+    }
+    return selectedSet;
+}
+
+function initClarifyForm(data) {
+    const section = document.getElementById("clarify-form-section");
+    const checklistSection = document.getElementById("final-checklist-section");
+    if (!section || !data) return;
+
+    const items = [];
+    for (const hs of data.hidden_scope || []) {
+        const label = hs.trigger_span?.text || (hs.implications && hs.implications[0]) || "Implied scope";
+        items.push({
+            id: `hidden:${label}`,
+            kind: "hidden",
+            badge: "Hidden scope",
+            text: hs.question || `Should this project include ${label}?`,
+            reason: hs.implications?.length ? `Implies: ${hs.implications.join(", ")}` : "Needs confirmation before adding to brief.",
+            options: ["Yes, include it", "No, skip it", "Discuss later"],
+        });
+    }
+    for (const q of data.questions || []) {
+        if (dismissedQuestions.has(q.decision_id)) continue;
+        items.push({
+            id: q.decision_id,
+            kind: "question",
+            badge: q.priority || "Question",
+            text: q.text,
+            reason: q.reason || "",
+            options: Array.isArray(q.options) ? q.options : [],
+        });
+    }
+
+    clarifyItems = items;
+    clarifyIndex = 0;
+    clarifyAnswers = {};
+
+    if (items.length === 0) {
+        section.classList.add("hidden");
+        renderFinalChecklist(data);
+        return;
+    }
+
+    checklistSection?.classList.add("hidden");
+    bindClarifyFormListeners();
+    section.classList.remove("hidden");
+    renderClarifyStep();
+}
+
+function bindClarifyFormListeners() {
+    if (clarifyListenersBound) return;
+    clarifyListenersBound = true;
+
+    const prevBtn = document.getElementById("clarify-prev-btn");
+    const skipBtn = document.getElementById("clarify-skip-btn");
+    const nextBtn = document.getElementById("clarify-next-btn");
+    const inputEl = document.getElementById("clarify-answer-input");
+
+    prevBtn?.addEventListener("click", () => {
+        saveCurrentClarifyAnswer();
+        if (clarifyIndex > 0) {
+            clarifyIndex -= 1;
+            renderClarifyStep();
+        }
+    });
+
+    skipBtn?.addEventListener("click", () => {
+        const item = clarifyItems[clarifyIndex];
+        if (item) delete clarifyAnswers[item.id];
+        advanceClarifyForm();
+    });
+
+    nextBtn?.addEventListener("click", () => {
+        saveCurrentClarifyAnswer();
+        advanceClarifyForm();
+    });
+
+    inputEl?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            saveCurrentClarifyAnswer();
+            advanceClarifyForm();
+        }
+    });
+}
+
+function saveCurrentClarifyAnswer() {
+    const item = clarifyItems[clarifyIndex];
+    const inputEl = document.getElementById("clarify-answer-input");
+    if (!item || !inputEl) return;
+    const val = inputEl.value.trim();
+    if (val) clarifyAnswers[item.id] = val;
+}
+
+function renderClarifyStep() {
+    const item = clarifyItems[clarifyIndex];
+    if (!item) return;
+
+    const progressText = document.getElementById("clarify-progress-text");
+    const progressBar = document.getElementById("clarify-progress-bar");
+    const badgeEl = document.getElementById("clarify-item-badge");
+    const questionEl = document.getElementById("clarify-question-text");
+    const reasonEl = document.getElementById("clarify-question-reason");
+    const optionsEl = document.getElementById("clarify-options");
+    const inputEl = document.getElementById("clarify-answer-input");
+    const prevBtn = document.getElementById("clarify-prev-btn");
+    const nextBtn = document.getElementById("clarify-next-btn");
+
+    const total = clarifyItems.length;
+    if (progressText) progressText.textContent = `Question ${clarifyIndex + 1} of ${total}`;
+    if (progressBar) progressBar.style.width = `${Math.round(((clarifyIndex + 1) / total) * 100)}%`;
+
+    if (badgeEl) {
+        badgeEl.textContent = item.badge;
+        badgeEl.className = "pill " + (
+            item.kind === "hidden" ? "pill-needs-confirmation" :
+            item.badge === "Blocking" ? "pill-missing" :
+            item.badge === "Important" ? "pill-unclear" : "pill-confirmed"
+        );
+    }
+
+    const isMulti = isMultiSelectItem(item);
+    if (questionEl) questionEl.textContent = item.text;
+    if (reasonEl) {
+        const baseReason = item.reason || "";
+        reasonEl.textContent = isMulti
+            ? (baseReason ? `${baseReason} · Select one or more options.` : "Select one or more options.")
+            : baseReason;
+    }
+
+    if (inputEl) {
+        inputEl.value = clarifyAnswers[item.id] || "";
+        inputEl.placeholder = isMulti
+            ? "Pick one or more options above, or type comma-separated values..."
+            : "Type your answer or pick an option above...";
+        inputEl.focus();
+    }
+
+    if (optionsEl) {
+        optionsEl.textContent = "";
+        const selectedSet = new Set(isMulti ? parseMultiAnswer(clarifyAnswers[item.id]) : (clarifyAnswers[item.id] ? [clarifyAnswers[item.id]] : []));
+        for (const opt of item.options) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "clarify-option-btn" + (selectedSet.has(opt) ? " selected" : "");
+            btn.setAttribute("aria-pressed", selectedSet.has(opt) ? "true" : "false");
+            btn.textContent = opt;
+            btn.addEventListener("click", () => {
+                if (isMulti) {
+                    let current = new Set(parseMultiAnswer(inputEl?.value || clarifyAnswers[item.id] || ""));
+                    if (current.has(opt)) {
+                        current.delete(opt);
+                    } else {
+                        current.add(opt);
+                        current = resolveMultiSelectConflicts(item.id, current, opt);
+                    }
+                    const joined = Array.from(current).join(", ");
+                    if (joined) clarifyAnswers[item.id] = joined;
+                    else delete clarifyAnswers[item.id];
+                    if (inputEl) inputEl.value = joined;
+                    optionsEl.querySelectorAll(".clarify-option-btn").forEach((b) => {
+                        const isSel = current.has(b.textContent);
+                        b.classList.toggle("selected", isSel);
+                        b.setAttribute("aria-pressed", isSel ? "true" : "false");
+                    });
+                } else {
+                    clarifyAnswers[item.id] = opt;
+                    if (inputEl) inputEl.value = opt;
+                    optionsEl.querySelectorAll(".clarify-option-btn").forEach((b) => {
+                        b.classList.remove("selected");
+                        b.setAttribute("aria-pressed", "false");
+                    });
+                    btn.classList.add("selected");
+                    btn.setAttribute("aria-pressed", "true");
+                }
+            });
+            optionsEl.appendChild(btn);
+        }
+    }
+
+    if (prevBtn) prevBtn.disabled = clarifyIndex === 0;
+    if (nextBtn) nextBtn.textContent = clarifyIndex === total - 1 ? "Review Checklist ✓" : "Next →";
+}
+
+async function advanceClarifyForm() {
+    if (clarifyIndex < clarifyItems.length - 1) {
+        clarifyIndex += 1;
+        renderClarifyStep();
+        return;
+    }
+
+    const lines = [];
+    for (const item of clarifyItems) {
+        const answer = clarifyAnswers[item.id];
+        if (!answer) continue;
+        lines.push(`${item.text} ${answer}.`);
+    }
+
+    const nextBtn = document.getElementById("clarify-next-btn");
+    if (lines.length > 0) {
+        const replyText = lines.join(" ");
+        if (nextBtn) {
+            nextBtn.disabled = true;
+            nextBtn.textContent = "Building checklist...";
+        }
+
+        try {
+            const merged = await callMergeAPI({
+                reply_text: replyText,
+                domain: appState.domain || (currentResponse.detected_domains && currentResponse.detected_domains[0]) || null,
+                previous_points: currentResponse.points || [],
+                questions: currentResponse.questions || [],
+            });
+            if (merged) {
+                const updatedFields = (merged.brief?.fields || currentResponse.brief?.fields || []).map((f) => ({ ...f }));
+                for (const item of clarifyItems) {
+                    const ans = clarifyAnswers[item.id];
+                    if (!ans) continue;
+                    if (item.kind === "question") {
+                        const field = updatedFields.find((f) => f.decision_id === item.id);
+                        if (field) {
+                            field.value = ans;
+                            field.status = "Confirmed";
+                        }
+                    }
+                }
+                const rebuiltChecklist = updatedFields
+                    .filter((f) => f.status === "Confirmed")
+                    .map((f) => `${f.label}: ${f.value}`);
+
+                currentResponse = {
+                    ...currentResponse,
+                    points: merged.merged_points || currentResponse.points,
+                    questions: merged.updated_questions || currentResponse.questions,
+                    brief: {
+                        fields: updatedFields,
+                        checklist: rebuiltChecklist,
+                    },
+                };
+                updateAppStateFromResponse(currentResponse);
+                saveAnalysisToDB(currentResponse);
+            }
+        } catch (err) {
+            Toast.show("Could not merge answers: " + err.message);
+        } finally {
+            if (nextBtn) {
+                nextBtn.disabled = false;
+                nextBtn.textContent = "Review Checklist ✓";
+            }
+        }
+    }
+
+    clarifyCompletedOnce = true;
+    document.getElementById("clarify-form-section")?.classList.add("hidden");
+    renderFinalChecklist(currentResponse);
+    document.getElementById("final-checklist-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function downloadContractPDF() {
+    if (!currentResponse) {
+        Toast.show("No brief to export");
+        return;
+    }
+    try {
+        const res = await fetch(`${API_BASE}/export`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                version: currentResponse,
+                format: "pdf",
+                include_checklist: true,
+            }),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        const binaryStr = atob(data.content);
+        const bytes = new Uint8Array(binaryStr.length);
+        for (let i = 0; i < binaryStr.length; i++) {
+            bytes[i] = binaryStr.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], { type: "application/pdf" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = data.filename || "project-brief-contract.pdf";
+        a.click();
+        URL.revokeObjectURL(url);
+        Toast.show("Contract PDF downloaded");
+    } catch (err) {
+        Toast.show("PDF export failed: " + err.message);
+    }
+}
+
+function buildFreelancerCopyText(data) {
+    if (!data?.brief) return "";
+    const fields = data.brief.fields || [];
+    const confirmed = fields.filter((f) => f.status === "Confirmed");
+    const needs = fields.filter((f) => f.status === "Needs confirmation" || f.status === "Unclear");
+    const missing = fields.filter((f) => f.status === "Missing");
+
+    const lines = ["PROJECT BRIEF SUMMARY", "=====================", ""];
+    if (data.detected_domains?.length) {
+        lines.push(`Project Type: ${data.detected_domains.join(", ")}`, "");
+    }
+    if (confirmed.length) {
+        lines.push("CONFIRMED SCOPE:");
+        for (const f of confirmed) lines.push(`- [x] ${f.label}: ${f.value}`);
+        lines.push("");
+    }
+    if (needs.length || data.hidden_scope?.length) {
+        lines.push("NEEDS CONFIRMATION:");
+        for (const f of needs) lines.push(`- [?] ${f.label}: ${f.value}`);
+        for (const hs of data.hidden_scope || []) {
+            lines.push(`- [?] ${hs.trigger_span?.text || "Implied scope"}: ${hs.question}`);
+        }
+        lines.push("");
+    }
+    if (missing.length) {
+        lines.push("MISSING / TO BE CONFIRMED:");
+        for (const f of missing) lines.push(`- [ ] ${f.label}: ${f.value}`);
+        lines.push("");
+    }
+    lines.push("Note: Items marked Missing or Needs confirmation are excluded until agreed in writing.");
+    return lines.join("\n");
+}
+
+function bindChecklistActions() {
+    if (checklistListenersBound) return;
+    checklistListenersBound = true;
+
+    document.getElementById("checklist-back-to-form-btn")?.addEventListener("click", () => {
+        if (!currentResponse) return;
+        clarifyCompletedOnce = false;
+        initClarifyForm(currentResponse);
+        document.getElementById("clarify-form-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    document.getElementById("checklist-download-pdf-btn")?.addEventListener("click", downloadContractPDF);
+
+    document.getElementById("checklist-copy-freelancer-btn")?.addEventListener("click", async () => {
+        const text = buildFreelancerCopyText(currentResponse);
+        try {
+            await navigator.clipboard.writeText(text);
+            Toast.show("Copied brief for freelancer!");
+        } catch {
+            Toast.show("Could not access clipboard");
+        }
+    });
+}
+
+function renderFinalChecklist(data) {
+    const section = document.getElementById("final-checklist-section");
+    const groupsEl = document.getElementById("final-checklist-groups");
+    const pillsEl = document.getElementById("checklist-summary-pills");
+    if (!section || !groupsEl || !data?.brief) return;
+
+    bindChecklistActions();
+    section.classList.remove("hidden");
+
+    const fields = data.brief.fields || [];
+    const confirmed = fields.filter((f) => f.status === "Confirmed");
+    const needs = fields.filter((f) => f.status === "Needs confirmation" || f.status === "Unclear");
+    const missing = fields.filter((f) => f.status === "Missing");
+
+    if (pillsEl) {
+        pillsEl.textContent = "";
+        for (const [cls, txt] of [
+            ["pill-confirmed", `Confirmed: ${confirmed.length}`],
+            ["pill-needs-confirmation", `Needs confirmation: ${needs.length}`],
+            ["pill-missing", `Missing: ${missing.length}`],
+        ]) {
+            const p = document.createElement("span");
+            p.className = `pill ${cls}`;
+            p.textContent = txt;
+            pillsEl.appendChild(p);
+        }
+    }
+
+    groupsEl.textContent = "";
+    const groups = [
+        { title: "Confirmed", items: confirmed, emptyText: "No confirmed items yet — click Edit on any item to confirm it." },
+        { title: "Needs confirmation / Unclear", items: needs, emptyText: "None." },
+        { title: "Missing", items: missing, emptyText: "Nothing missing!" },
+    ];
+
+    for (const g of groups) {
+        const gDiv = document.createElement("div");
+        gDiv.className = "checklist-group";
+
+        const h4 = document.createElement("h4");
+        h4.className = "checklist-group-title";
+        h4.textContent = `${g.title} (${g.items.length})`;
+        gDiv.appendChild(h4);
+
+        const listDiv = document.createElement("div");
+        listDiv.className = "checklist-group-list";
+
+        if (g.items.length === 0) {
+            const empty = document.createElement("p");
+            empty.className = "hint";
+            empty.textContent = g.emptyText;
+            listDiv.appendChild(empty);
+        } else {
+            for (const field of g.items) {
+                const statusSlug = field.status.toLowerCase().replace(/\s+/g, "-");
+                const row = document.createElement("div");
+                row.className = `checklist-row status-${statusSlug}`;
+
+                const main = document.createElement("div");
+                main.className = "checklist-row-main";
+                const lbl = document.createElement("span");
+                lbl.className = "checklist-row-label";
+                lbl.textContent = field.label;
+                const val = document.createElement("span");
+                val.className = "checklist-row-value";
+                val.textContent = field.value || "To be confirmed";
+                main.append(lbl, val);
+
+                const actions = document.createElement("div");
+                actions.className = "checklist-row-actions";
+                const editBtn = document.createElement("button");
+                editBtn.type = "button";
+                editBtn.className = "btn btn-secondary";
+                editBtn.textContent = "Edit";
+                actions.appendChild(editBtn);
+
+                row.append(main, actions);
+
+                editBtn.addEventListener("click", () => {
+                    const existing = row.querySelector(".checklist-edit-form");
+                    if (existing) {
+                        existing.remove();
+                        return;
+                    }
+                    const form = document.createElement("div");
+                    form.className = "checklist-edit-form";
+
+                    const input = document.createElement("input");
+                    input.type = "text";
+                    input.className = "brief-edit-input";
+                    input.value = field.value === "To be confirmed" ? "" : (field.value || "");
+                    input.placeholder = `Enter ${field.label.toLowerCase()}...`;
+
+                    const select = document.createElement("select");
+                    select.className = "select";
+                    for (const st of ["Confirmed", "Needs confirmation", "Unclear", "Missing"]) {
+                        const opt = document.createElement("option");
+                        opt.value = st;
+                        opt.textContent = st;
+                        if (st === field.status) opt.selected = true;
+                        select.appendChild(opt);
+                    }
+
+                    const saveBtn = document.createElement("button");
+                    saveBtn.type = "button";
+                    saveBtn.className = "btn btn-primary";
+                    saveBtn.textContent = "Save";
+                    saveBtn.addEventListener("click", () => {
+                        const newVal = input.value.trim();
+                        field.value = newVal || "To be confirmed";
+                        field.status = newVal && select.value === "Missing" ? "Confirmed" : select.value;
+                        currentResponse.brief.checklist = currentResponse.brief.fields
+                            .filter((f) => f.status === "Confirmed")
+                            .map((f) => `${f.label}: ${f.value}`);
+                        saveAnalysisToDB(currentResponse);
+                        renderFinalChecklist(currentResponse);
+                        Toast.show(`Updated ${field.label}`);
+                    });
+
+                    form.append(input, select, saveBtn);
+                    row.appendChild(form);
+                    input.focus();
+                });
+
+                listDiv.appendChild(row);
+            }
+        }
+
+        gDiv.appendChild(listDiv);
+        groupsEl.appendChild(gDiv);
+    }
 }
 
 if (document.readyState === "loading") {
