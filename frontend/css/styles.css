@@ -375,7 +375,7 @@ dialog.modal::backdrop { background: rgba(43, 51, 32, 0.5); }
 .clarify-body { display: flex; flex-direction: column; gap: var(--space-3, 12px); }
 .clarify-question { font-size: 1.125rem; font-weight: 700; color: var(--ink, #2b3320); line-height: 1.4; }
 .clarify-options { display: flex; flex-wrap: wrap; gap: var(--space-2, 8px); }
-.clarify-option-btn { min-height: 36px; padding: var(--space-1, 4px) var(--space-3, 12px); font-family: inherit; font-size: var(--font-size-sm, 0.875rem); font-weight: 600; color: var(--ink, #2b3320); background: var(--papaya-whip, #faedcd); border: 1px solid var(--line-strong, #7d8a5a); border-radius: var(--radius-pill, 999px); cursor: pointer; transition: background var(--transition, 150ms ease); }
+.clarify-option-btn { min-height: var(--tap-target, 40px); padding: var(--space-1, 4px) var(--space-3, 12px); font-family: inherit; font-size: var(--font-size-sm, 0.875rem); font-weight: 600; color: var(--ink, #2b3320); background: var(--papaya-whip, #faedcd); border: 1px solid var(--line-strong, #7d8a5a); border-radius: var(--radius-pill, 999px); cursor: pointer; transition: background var(--transition, 150ms ease); }
 .clarify-option-btn:hover { background: var(--beige, #e9edc9); }
 .clarify-option-btn.selected { background: var(--light-bronze, #d4a373); border-color: var(--ink, #2b3320); }
 .clarify-input { width: 100%; }
@@ -402,3 +402,11 @@ dialog.modal::backdrop { background: rgba(43, 51, 32, 0.5); }
 .checklist-edit-form input { flex: 1; min-width: 180px; }
 .final-checklist-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3, 12px); flex-wrap: wrap; padding-top: var(--space-4, 16px); border-top: 1px solid var(--line, #ccd5ae); }
 .final-checklist-actions-right { display: flex; flex-wrap: wrap; gap: var(--space-2, 8px); }
+
+@media (max-width: 480px) {
+  .landing-hero, .landing-bottom-cta { padding: var(--space-6, 24px) var(--space-4, 16px); }
+  .checklist-row-main { min-width: 0; width: 100%; }
+  .clarify-actions, .final-checklist-actions { flex-direction: column; align-items: stretch; }
+  .clarify-actions-right, .final-checklist-actions-right { width: 100%; }
+  .clarify-actions-right .btn, .final-checklist-actions-right .btn { flex: 1 1 auto; }
+}
