@@ -7,10 +7,13 @@
 ![Frontend](https://img.shields.io/badge/Frontend-Vanilla%20JS%20%2B%20ES%20Modules-F7DF1E?logo=javascript&logoColor=black)
 ![Tests](https://img.shields.io/badge/pytest-116%20passing-4CAF50)
 ![Privacy](https://img.shields.io/badge/Engine-Offline--First%20%26%20Zero--Log-2b3320)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-briefready.ts.net-d4a373?logo=fastapi&logoColor=2b3320)](https://briefready.chameleon-likert.ts.net/)
+
+**Live Demo:** https://briefready.chameleon-likert.ts.net/ ([Dashboard](https://briefready.chameleon-likert.ts.net/dashboard.html) · [API Docs](https://briefready.chameleon-likert.ts.net/docs) · [Health](https://briefready.chameleon-likert.ts.net/api/health))
 
 Freelancers often receive messy, ambiguous requests like *"Build a modern website quickly, maybe with payments, budget around \$2000."*
 
-**BriefReady** masks personal details first, runs a deterministic, network-free rules engine backed by a **Trust Gate**, walks you through hidden scope and unanswered questions **one question at a time**, lets you edit the final checklist, and exports either a **copyable freelancer brief** or a **contract-ready Statement of Work PDF** with signature blocks.
+**BriefReady** masks personal details first, runs a deterministic, network-free rules engine backed by a **Trust Gate**, walks you through hidden scope and unanswered questions **one question at a time**, lets you edit the final checklist, and exports either a **copyable freelancer brief** or a **draft Project Brief & Scope Summary PDF** (with confirmation/sign-off lines).
 
 ---
 
