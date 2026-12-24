@@ -1,0 +1,23 @@
+[
+  {
+    "trigger": "blog",
+    "implications": [
+      "Meta title and description",
+      "Sourcing or creating featured images",
+      "Internal/external link placement",
+      "Direct CMS upload and formatting"
+    ],
+    "question": "Should the blog post include meta descriptions, featured images, linking, and direct CMS publishing?",
+    "domain": "writing"
+  },
+  {
+    "trigger": "research",
+    "implications": [
+      "Fact-checking and source citations",
+      "Subject-matter expert interviews",
+      "Plagiarism/originality report"
+    ],
+    "question": "Should the writing scope include fact-checking, cited sources, interviews, or a plagiarism report?",
+    "domain": "writing"
+  }
+]

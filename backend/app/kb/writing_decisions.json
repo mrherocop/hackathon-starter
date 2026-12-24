@@ -1,0 +1,50 @@
+[
+  {
+    "id": "writing.word_count",
+    "label": "Word Count",
+    "tier": "domain",
+    "domain": "writing",
+    "keywords": ["article", "blog", "copywriting", "essay", "script", "newsletter", "ebook", "whitepaper", "content", "words"],
+    "question": "What target word count or length is expected?",
+    "priority": "Blocking",
+    "weight": 9,
+    "activates_on": ["article", "blog", "copywriting", "script", "newsletter", "ebook", "whitepaper"],
+    "options": ["Under 500 words", "500-1,000 words", "1,000-2,000 words", "2,000+ words", "Series of pieces"]
+  },
+  {
+    "id": "writing.tone",
+    "label": "Tone & Voice",
+    "tier": "domain",
+    "domain": "writing",
+    "keywords": ["tone", "voice", "formal", "casual", "friendly", "technical", "conversational", "persuasive"],
+    "question": "What tone and voice should the writing use?",
+    "priority": "Important",
+    "weight": 7,
+    "activates_on": ["article", "blog", "copywriting", "script", "newsletter", "ebook", "whitepaper"],
+    "options": ["Professional/Formal", "Conversational/Friendly", "Technical/Authoritative", "Persuasive/Sales", "Match existing brand"]
+  },
+  {
+    "id": "writing.audience",
+    "label": "Target Audience",
+    "tier": "domain",
+    "domain": "writing",
+    "keywords": ["audience", "readers", "beginners", "developers", "executives", "students", "customers"],
+    "question": "Who is the primary target audience for this content?",
+    "priority": "Important",
+    "weight": 7,
+    "activates_on": ["article", "blog", "copywriting", "script", "newsletter", "ebook", "whitepaper"],
+    "options": ["General consumers", "Business/B2B decision-makers", "Technical/Developers", "Students/Beginners"]
+  },
+  {
+    "id": "writing.seo_keywords",
+    "label": "SEO Keywords",
+    "tier": "domain",
+    "domain": "writing",
+    "keywords": ["seo", "keyword", "keywords", "ranking", "organic", "meta description"],
+    "question": "Will you supply target SEO keywords, or should keyword research be included?",
+    "priority": "Nice to have",
+    "weight": 5,
+    "activates_on": ["article", "blog", "copywriting", "whitepaper"],
+    "options": ["Client provides keywords", "Writer researches keywords", "No SEO needed"]
+  }
+]

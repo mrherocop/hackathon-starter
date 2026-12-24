@@ -9,7 +9,7 @@ import { ToneSelector } from "./tone-selector.js";
 
 const API_BASE = "/api";
 const MOCK_MODE = new URLSearchParams(window.location.search).has("mock");
-const REQUEST_TIMEOUT_MS = 25000;
+const REQUEST_TIMEOUT_MS = 45000;
 const MAX_INPUT_CHARS = 5000;
 const INITIAL_QUESTIONS_CAP = 7;
 
@@ -267,7 +267,7 @@ const aiPreviewQuestions = document.getElementById("ai-preview-questions");
 // State
 let currentSessionId = generateSessionId();
 let currentResponse = null;
-let aiOptIn = false;
+let aiOptIn = true;
 let isAnalysing = false;
 let activeTab = "points";
 let activePointFilter = "all";
@@ -1547,7 +1547,7 @@ function handleAIToggle() {
     }
 }
 
-function openAIPreviewModal() {
+async function openAIPreviewModal() {
     const rawInput = requestInput.value.trim();
     const fallbackText = currentResponse?.masked_text || "";
     const text = rawInput || fallbackText;
@@ -1558,29 +1558,9 @@ function openAIPreviewModal() {
         return;
     }
 
-    let previewData;
-    if (!rawInput && currentResponse) {
-        previewData = {
-            masked_text: currentResponse.masked_text,
-            redactions: currentResponse.redactions || [],
-            questions: (appState.questions || currentResponse.questions || []).filter(
-                (q) => !dismissedQuestions.has(q.decision_id)
-            ),
-        };
-    } else {
-        const local = buildLocalPreview(rawInput);
-        if (currentResponse && local.masked_text === currentResponse.masked_text) {
-            previewData = {
-                masked_text: currentResponse.masked_text,
-                redactions: currentResponse.redactions || local.redactions,
-                questions: (appState.questions || currentResponse.questions || []).filter(
-                    (q) => !dismissedQuestions.has(q.decision_id)
-                ),
-            };
-        } else {
-            previewData = local;
-        }
-    }
+    let previewData = buildLocalPreview(text);
+    const providerLabel = document.getElementById("ai-preview-provider-label");
+    if (providerLabel) providerLabel.textContent = "Checking server config...";
 
     renderAIPreview(previewData, text);
     if (typeof aiPreviewModal.showModal === "function") {
@@ -1589,6 +1569,33 @@ function openAIPreviewModal() {
         aiPreviewModal.setAttribute("open", "");
     }
     (aiPreviewSend || aiPreviewCancel || aiPreviewClose)?.focus();
+
+    // Fetch live zero-network server-masked payload preview
+    try {
+        const res = await fetch(`${API_BASE}/ai-preview`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                text,
+                session_id: currentSessionId,
+                domain: appState.domain || null,
+                ai_opt_in: false,
+            }),
+        });
+        if (res.ok) {
+            const serverPreview = await res.json();
+            renderAIPreview(serverPreview, text);
+            if (providerLabel) {
+                providerLabel.textContent = serverPreview.provider_configured
+                    ? `Provider ready: ${serverPreview.model}`
+                    : "Rules-only fallback (no AI key configured)";
+            }
+        } else if (providerLabel) {
+            providerLabel.textContent = "Offline preview (rules-only)";
+        }
+    } catch {
+        if (providerLabel) providerLabel.textContent = "Local preview (server unreachable)";
+    }
 }
 
 function handleModalTabTrap(e) {
@@ -2782,6 +2789,7 @@ function initClarifyForm(data) {
             text: q.text,
             reason: q.reason || "",
             options: Array.isArray(q.options) ? q.options : [],
+            source: q.source || "rules",
         });
     }
 
@@ -2865,12 +2873,17 @@ function renderClarifyStep() {
     if (progressBar) progressBar.style.width = `${Math.round(((clarifyIndex + 1) / total) * 100)}%`;
 
     if (badgeEl) {
-        badgeEl.textContent = item.badge;
-        badgeEl.className = "pill " + (
-            item.kind === "hidden" ? "pill-needs-confirmation" :
-            item.badge === "Blocking" ? "pill-missing" :
-            item.badge === "Important" ? "pill-unclear" : "pill-confirmed"
-        );
+        if (item.source === "ai") {
+            badgeEl.textContent = `AI-suggested · ${item.badge}`;
+            badgeEl.className = "pill pill-ai";
+        } else {
+            badgeEl.textContent = item.badge;
+            badgeEl.className = "pill " + (
+                item.kind === "hidden" ? "pill-needs-confirmation" :
+                item.badge === "Blocking" ? "pill-missing" :
+                item.badge === "Important" ? "pill-unclear" : "pill-confirmed"
+            );
+        }
     }
 
     const isMulti = isMultiSelectItem(item);
@@ -2888,6 +2901,73 @@ function renderClarifyStep() {
             ? "Pick one or more options above, or type comma-separated values..."
             : "Type your answer or pick an option above...";
         inputEl.focus();
+    }
+
+    // Vague-Term Resolver & AI Option Tailoring:
+    // - Always available for vague/unclear terms (rules KB or AI)
+    // - Available on ANY question when the user has opted into AI (tailors options to the prompt)
+    const resolverWrap = document.getElementById("clarify-vague-resolver");
+    const resolveBtn = document.getElementById("clarify-resolve-btn");
+    const resolveSource = document.getElementById("clarify-resolve-source");
+    if (resolverWrap && resolveBtn && resolveSource) {
+        const matchingPoint = (currentResponse?.points || []).find((p) => p.decision_id === item.id);
+        const vagueMatch = matchingPoint?.note?.match(/'([^']+)'\s*\((?:vague|hedge)\)/i);
+        const ambiguousTerm = vagueMatch ? vagueMatch[1] : (item.kind === "question" && matchingPoint?.verification_status === "Unclear" && matchingPoint?.extracted_value ? matchingPoint.extracted_value : null);
+        const canTailorWithAI = aiOptIn && item.kind === "question";
+
+        if (ambiguousTerm || canTailorWithAI) {
+            const targetTerm = ambiguousTerm || item.text;
+            resolverWrap.classList.remove("hidden");
+            resolveSource.textContent = ambiguousTerm
+                ? `Ambiguous wording: "${ambiguousTerm}"`
+                : "Tailor options to this specific request";
+            resolveBtn.disabled = false;
+            resolveBtn.textContent = aiOptIn
+                ? (ambiguousTerm ? "✨ Suggest sharper options (AI)" : "✨ Tailor options (AI)")
+                : "Suggest concrete options";
+            resolveBtn.onclick = async () => {
+                resolveBtn.disabled = true;
+                resolveBtn.textContent = "Tailoring...";
+                try {
+                    const res = await fetch(`${API_BASE}/resolve-vague`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            term: targetTerm,
+                            decision_id: item.id,
+                            text: currentResponse?.masked_text || requestInput?.value || "",
+                            domain: appState.domain || null,
+                            use_ai: aiOptIn,
+                        }),
+                    });
+                    if (res.ok) {
+                        const resolved = await res.json();
+                        if (reasonEl && resolved.explanation) reasonEl.textContent = resolved.explanation;
+                        if (questionEl && resolved.question && resolved.source === "ai") questionEl.textContent = resolved.question;
+                        if (Array.isArray(resolved.options) && resolved.options.length > 0) {
+                            item.options = resolved.options;
+                            renderClarifyStep();
+                        }
+                        const updatedSource = document.getElementById("clarify-resolve-source");
+                        if (updatedSource) {
+                            updatedSource.textContent = resolved.source === "ai"
+                                ? `Refined by AI (${resolved.model})`
+                                : "Concrete options from KB (rules-only)";
+                        }
+                    }
+                } catch {
+                    resolveSource.textContent = "Could not load suggestions — using existing options";
+                } finally {
+                    resolveBtn.disabled = false;
+                    resolveBtn.textContent = aiOptIn
+                        ? (ambiguousTerm ? "✨ Suggest sharper options (AI)" : "✨ Tailor options (AI)")
+                        : "Suggest concrete options";
+                }
+            };
+        } else {
+            resolverWrap.classList.add("hidden");
+            resolveSource.textContent = "";
+        }
     }
 
     if (optionsEl) {
@@ -3078,6 +3158,24 @@ function buildFreelancerCopyText(data) {
     return lines.join("\n");
 }
 
+async function copyTextToClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    if (!ok) throw new Error("Copy command rejected");
+    return true;
+}
+
 function bindChecklistActions() {
     if (checklistListenersBound) return;
     checklistListenersBound = true;
@@ -3094,12 +3192,286 @@ function bindChecklistActions() {
     document.getElementById("checklist-copy-freelancer-btn")?.addEventListener("click", async () => {
         const text = buildFreelancerCopyText(currentResponse);
         try {
-            await navigator.clipboard.writeText(text);
+            await copyTextToClipboard(text);
             Toast.show("Copied brief for freelancer!");
         } catch {
             Toast.show("Could not access clipboard");
         }
     });
+
+    document.getElementById("checklist-save-version-btn")?.addEventListener("click", saveVersionSnapshot);
+    document.getElementById("checklist-share-btn")?.addEventListener("click", createAndShowShareLink);
+    document.getElementById("diff-compare-btn")?.addEventListener("click", compareSelectedVersions);
+}
+
+async function saveVersionSnapshot() {
+    if (!currentResponse) {
+        Toast.show("Analyse a request first");
+        return;
+    }
+    const label = prompt("Version label (optional):", `Draft ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`);
+    if (label === null) return;
+    try {
+        const res = await fetch(`${API_BASE}/versions`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                ...currentResponse,
+                session_id: currentSessionId,
+                label: label.trim() || "Untitled snapshot",
+                source: currentResponse.meta?.engine === "rules+ai" ? "ai_enhanced" : "manual",
+            }),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const saved = await res.json();
+        currentResponse.version_id = saved.version_id;
+        Toast.show(`Saved ${saved.version_meta?.label || saved.version_id}`);
+        await refreshVersionHistory();
+    } catch (err) {
+        Toast.show("Could not save version: " + err.message);
+    }
+}
+
+async function refreshVersionHistory() {
+    const card = document.getElementById("version-history-card");
+    const listEl = document.getElementById("version-history-list");
+    const fromSel = document.getElementById("diff-from-select");
+    const toSel = document.getElementById("diff-to-select");
+    if (!card || !listEl || !fromSel || !toSel) return;
+
+    try {
+        const res = await fetch(`${API_BASE}/versions?session_id=${encodeURIComponent(currentSessionId)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const versions = data.versions || [];
+
+        if (versions.length === 0) {
+            card.classList.add("hidden");
+            return;
+        }
+        card.classList.remove("hidden");
+        listEl.textContent = "";
+        fromSel.textContent = "";
+        toSel.textContent = "";
+
+        for (const v of versions) {
+            const label = v.version_meta?.label || v.version_id;
+            const dateStr = v.version_meta?.created_at ? new Date(v.version_meta.created_at).toLocaleString() : "";
+
+            // Populate diff dropdowns
+            const o1 = document.createElement("option");
+            o1.value = v.version_id;
+            o1.textContent = `${label} (${v.version_id.slice(0, 6)})`;
+            fromSel.appendChild(o1);
+            const o2 = o1.cloneNode(true);
+            toSel.appendChild(o2);
+
+            const row = document.createElement("div");
+            row.className = "version-row";
+
+            const meta = document.createElement("div");
+            meta.className = "version-row-meta";
+            const title = document.createElement("span");
+            title.className = "version-row-title";
+            title.textContent = label;
+            const sub = document.createElement("span");
+            sub.className = "version-row-sub";
+            sub.textContent = `${v.version_id} · ${dateStr} · ${v.version_meta?.confirmed_count ?? 0} confirmed · ${v.version_meta?.questions_count ?? 0} questions`;
+            meta.append(title, sub);
+
+            const actions = document.createElement("div");
+            actions.className = "version-row-actions";
+
+            const loadBtn = document.createElement("button");
+            loadBtn.type = "button";
+            loadBtn.className = "btn btn-secondary";
+            loadBtn.textContent = "Load";
+            loadBtn.addEventListener("click", async () => {
+                const lr = await fetch(`${API_BASE}/versions/${encodeURIComponent(v.version_id)}?session_id=${encodeURIComponent(currentSessionId)}`);
+                if (!lr.ok) return Toast.show("Could not load version");
+                currentResponse = await lr.json();
+                clarifyCompletedOnce = true;
+                updateAppStateFromResponse(currentResponse);
+                renderFinalChecklist(currentResponse);
+                saveAnalysisToDB(currentResponse);
+                Toast.show(`Loaded ${label}`);
+            });
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "btn btn-secondary";
+            delBtn.textContent = "Delete";
+            delBtn.addEventListener("click", async () => {
+                if (!confirm(`Delete version "${label}"?`)) return;
+                const dr = await fetch(`${API_BASE}/versions/${encodeURIComponent(v.version_id)}?session_id=${encodeURIComponent(currentSessionId)}`, { method: "DELETE" });
+                if (dr.ok) {
+                    Toast.show("Version deleted");
+                    await refreshVersionHistory();
+                }
+            });
+
+            actions.append(loadBtn, delBtn);
+            row.append(meta, actions);
+            listEl.appendChild(row);
+        }
+
+        if (versions.length >= 2) {
+            fromSel.selectedIndex = 1;
+            toSel.selectedIndex = 0;
+        }
+    } catch {
+        // ignore offline errors
+    }
+}
+
+async function compareSelectedVersions() {
+    const fromId = document.getElementById("diff-from-select")?.value;
+    const toId = document.getElementById("diff-to-select")?.value;
+    const outEl = document.getElementById("version-diff-output");
+    if (!fromId || !toId || !outEl) return;
+    if (fromId === toId) {
+        Toast.show("Pick two different versions to compare");
+        return;
+    }
+
+    try {
+        const res = await fetch(`${API_BASE}/diff`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                session_id: currentSessionId,
+                from_version_id: fromId,
+                to_version_id: toId,
+            }),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const diff = await res.json();
+
+        outEl.textContent = "";
+        outEl.classList.remove("hidden");
+
+        const summary = document.createElement("p");
+        summary.className = "hint";
+        summary.textContent = `Summary: ${diff.summary}`;
+        outEl.appendChild(summary);
+
+        const changed = (diff.field_diffs || []).filter((d) => d.change_type !== "unchanged");
+        if (changed.length === 0) {
+            const none = document.createElement("p");
+            none.className = "hint";
+            none.textContent = "No brief field changes between these two versions.";
+            outEl.appendChild(none);
+            return;
+        }
+
+        for (const d of changed) {
+            const row = document.createElement("div");
+            row.className = `diff-row ${d.change_type}`;
+            const title = document.createElement("div");
+            title.className = "diff-row-title";
+            title.textContent = `${d.label} (${d.change_type})`;
+            const detail = document.createElement("div");
+            detail.className = "diff-row-detail";
+            detail.textContent = `${d.old_value ?? "—"} [${d.old_status ?? "—"}]  →  ${d.new_value ?? "—"} [${d.new_status ?? "—"}]`;
+            row.append(title, detail);
+            outEl.appendChild(row);
+        }
+    } catch (err) {
+        Toast.show("Could not compute diff: " + err.message);
+    }
+}
+
+async function createAndShowShareLink() {
+    if (!currentResponse) {
+        Toast.show("Analyse a request first");
+        return;
+    }
+    try {
+        const res = await fetch(`${API_BASE}/share`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                version: {
+                    ...currentResponse,
+                    session_id: currentSessionId,
+                },
+                expires_in_days: 7,
+            }),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        const shareUrl = new URL(data.url, window.location.origin).href;
+
+        const modal = document.createElement("dialog");
+        modal.className = "modal";
+
+        const content = document.createElement("div");
+        content.className = "modal-content";
+
+        const header = document.createElement("header");
+        header.className = "modal-header";
+        const h2 = document.createElement("h2");
+        h2.className = "section-title";
+        h2.textContent = "Share Read-Only Brief";
+        const closeX = document.createElement("button");
+        closeX.type = "button";
+        closeX.className = "modal-close";
+        closeX.setAttribute("aria-label", "Close");
+        closeX.textContent = "✕";
+        header.append(h2, closeX);
+
+        const body = document.createElement("div");
+        body.className = "modal-body";
+        const desc = document.createElement("p");
+        desc.className = "modal-description";
+        desc.textContent = `Read-only link (PII-masked snapshot). Expires ${new Date(data.expires_at).toLocaleDateString()}.`;
+        const linkInput = document.createElement("input");
+        linkInput.type = "text";
+        linkInput.readOnly = true;
+        linkInput.className = "share-link-box";
+        linkInput.value = shareUrl;
+        body.append(desc, linkInput);
+
+        const footer = document.createElement("footer");
+        footer.className = "modal-footer";
+        const openBtn = document.createElement("a");
+        openBtn.href = shareUrl;
+        openBtn.target = "_blank";
+        openBtn.rel = "noopener noreferrer";
+        openBtn.className = "btn btn-secondary";
+        openBtn.textContent = "Open Link";
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "btn btn-primary";
+        copyBtn.textContent = "Copy Link";
+        copyBtn.addEventListener("click", async () => {
+            try {
+                await copyTextToClipboard(shareUrl);
+                Toast.show("Share link copied!");
+            } catch {
+                linkInput.select();
+                Toast.show("Select and copy the link");
+            }
+        });
+        footer.append(openBtn, copyBtn);
+
+        content.append(header, body, footer);
+        modal.appendChild(content);
+        document.body.appendChild(modal);
+
+        const dismiss = () => {
+            if (modal.open && typeof modal.close === "function") modal.close();
+            modal.remove();
+        };
+        closeX.addEventListener("click", dismiss);
+        modal.addEventListener("click", (e) => { if (e.target === modal) dismiss(); });
+
+        if (typeof modal.showModal === "function") modal.showModal();
+        else modal.setAttribute("open", "");
+        linkInput.select();
+    } catch (err) {
+        Toast.show("Could not create share link: " + err.message);
+    }
 }
 
 function renderFinalChecklist(data) {
@@ -3110,6 +3482,7 @@ function renderFinalChecklist(data) {
 
     bindChecklistActions();
     section.classList.remove("hidden");
+    refreshVersionHistory();
 
     const fields = data.brief.fields || [];
     const confirmed = fields.filter((f) => f.status === "Confirmed");
@@ -3165,10 +3538,31 @@ function renderFinalChecklist(data) {
                 const lbl = document.createElement("span");
                 lbl.className = "checklist-row-label";
                 lbl.textContent = field.label;
+
+                // Show importance badge if this item has an open/asked question (Blocking / Important / Nice to have)
+                const matchedQ = (data.questions || []).find((q) => q.decision_id === field.decision_id);
+                if (matchedQ && field.status !== "Confirmed") {
+                    const impBadge = document.createElement("span");
+                    impBadge.className = "pill " + (
+                        matchedQ.priority === "Blocking" ? "pill-missing" :
+                        matchedQ.priority === "Important" ? "pill-unclear" : "pill-confirmed"
+                    );
+                    impBadge.style.marginLeft = "8px";
+                    impBadge.textContent = matchedQ.priority;
+                    lbl.appendChild(impBadge);
+                }
+
                 const val = document.createElement("span");
                 val.className = "checklist-row-value";
                 val.textContent = field.value || "To be confirmed";
                 main.append(lbl, val);
+
+                if (matchedQ && matchedQ.reason && field.status !== "Confirmed") {
+                    const reasonEl = document.createElement("span");
+                    reasonEl.className = "checklist-row-meta";
+                    reasonEl.textContent = matchedQ.reason;
+                    main.appendChild(reasonEl);
+                }
 
                 // Show exact-span quote, modality, negation, and provenance from the matching EvidenceItem
                 const pt = (data.points || []).find((p) => p.decision_id === field.decision_id);
@@ -3178,7 +3572,12 @@ function renderFinalChecklist(data) {
                     if (pt.modality && pt.modality !== "none") metaParts.push(pt.modality);
                     if (pt.negation_status) metaParts.push("negated");
                     if (pt.source) metaParts.push(`source: ${pt.source}`);
-                    if (pt.note && pt.note !== "Not mentioned in request") metaParts.push(pt.note);
+                    if (pt.note && pt.note !== "Not mentioned in request") {
+                        const isInternalSpanErr = pt.note.startsWith("Span verification failed");
+                        if (!isInternalSpanErr || field.status !== "Confirmed") {
+                            metaParts.push(isInternalSpanErr ? "Re-verify quote" : pt.note);
+                        }
+                    }
                     if (metaParts.length > 0) {
                         const meta = document.createElement("span");
                         meta.className = "checklist-row-meta";
@@ -3211,6 +3610,87 @@ function renderFinalChecklist(data) {
                     input.className = "brief-edit-input";
                     input.value = field.value === "To be confirmed" ? "" : (field.value || "");
                     input.placeholder = `Enter ${field.label.toLowerCase()}...`;
+
+                    const optsWrap = document.createElement("div");
+                    optsWrap.className = "clarify-options";
+                    optsWrap.style.width = "100%";
+
+                    const renderEditPills = (optionsList) => {
+                        optsWrap.textContent = "";
+                        const isMulti = MULTI_SELECT_DECISIONS.has(field.decision_id);
+                        const currentSet = new Set(isMulti ? parseMultiAnswer(input.value) : (input.value ? [input.value] : []));
+                        for (const optText of optionsList || []) {
+                            const pill = document.createElement("button");
+                            pill.type = "button";
+                            pill.className = "clarify-option-btn" + (currentSet.has(optText) ? " selected" : "");
+                            pill.textContent = optText;
+                            pill.addEventListener("click", () => {
+                                if (isMulti) {
+                                    let nextSet = new Set(parseMultiAnswer(input.value));
+                                    if (nextSet.has(optText)) {
+                                        nextSet.delete(optText);
+                                    } else {
+                                        nextSet.add(optText);
+                                        nextSet = resolveMultiSelectConflicts(field.decision_id, nextSet, optText);
+                                    }
+                                    input.value = Array.from(nextSet).join(", ");
+                                    optsWrap.querySelectorAll(".clarify-option-btn").forEach((b) => {
+                                        b.classList.toggle("selected", nextSet.has(b.textContent));
+                                    });
+                                } else {
+                                    input.value = optText;
+                                    optsWrap.querySelectorAll(".clarify-option-btn").forEach((b) => {
+                                        b.classList.remove("selected");
+                                    });
+                                    pill.classList.add("selected");
+                                }
+                            });
+                            optsWrap.appendChild(pill);
+                        }
+                    };
+
+                    if (matchedQ && Array.isArray(matchedQ.options) && matchedQ.options.length > 0) {
+                        renderEditPills(matchedQ.options);
+                        form.appendChild(optsWrap);
+                    }
+
+                    // AI Option Fixer button inside checklist edit form
+                    const aiFixBtn = document.createElement("button");
+                    aiFixBtn.type = "button";
+                    aiFixBtn.className = "btn btn-secondary clarify-resolve-btn";
+                    aiFixBtn.textContent = aiOptIn ? "✨ Tailor options (AI)" : "Suggest options";
+                    aiFixBtn.addEventListener("click", async () => {
+                        aiFixBtn.disabled = true;
+                        aiFixBtn.textContent = "Tailoring...";
+                        try {
+                            const res = await fetch(`${API_BASE}/resolve-vague`, {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                    term: matchedQ?.text || field.label,
+                                    decision_id: field.decision_id,
+                                    text: currentResponse?.masked_text || requestInput?.value || "",
+                                    domain: appState.domain || null,
+                                    use_ai: aiOptIn,
+                                }),
+                            });
+                            if (res.ok) {
+                                const resolved = await res.json();
+                                if (Array.isArray(resolved.options) && resolved.options.length > 0) {
+                                    if (matchedQ) matchedQ.options = resolved.options;
+                                    if (!optsWrap.parentNode) form.insertBefore(optsWrap, form.firstChild);
+                                    renderEditPills(resolved.options);
+                                    Toast.show(resolved.source === "ai" ? `Options tailored by AI` : "Loaded concrete options");
+                                }
+                            }
+                        } catch {
+                            Toast.show("Could not load AI options");
+                        } finally {
+                            aiFixBtn.disabled = false;
+                            aiFixBtn.textContent = aiOptIn ? "✨ Tailor options (AI)" : "Suggest options";
+                        }
+                    });
+                    form.appendChild(aiFixBtn);
 
                     const select = document.createElement("select");
                     select.className = "select";

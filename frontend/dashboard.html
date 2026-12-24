@@ -8,7 +8,7 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232b3320'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='14' font-weight='700' fill='%23fefae0'%3EBR%3C/text%3E%3C/svg%3E">
     <title>BriefReady — Freelance Project Intake</title>
     <link rel="stylesheet" href="/css/tokens.css?v=5">
-    <link rel="stylesheet" href="/css/styles.css?v=12">
+    <link rel="stylesheet" href="/css/styles.css?v=14">
 </head>
 <body>
     <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -25,6 +25,12 @@
                     <button id="try-sample-btn" class="btn btn-secondary" type="button" aria-label="Load sample request">
                         Sample
                     </button>
+
+                    <label class="toggle" id="ai-toggle-label" title="Optional AI assist (previews masked payload before re-running)">
+                        <input type="checkbox" id="ai-toggle" class="toggle-input" aria-label="Toggle optional AI assist" checked>
+                        <span class="toggle-track" aria-hidden="true"></span>
+                        <span class="toggle-label" id="ai-toggle-text">AI: on</span>
+                    </label>
 
                     <button id="clear-data-btn" class="btn btn-secondary btn-icon" type="button" aria-label="Clear my data" title="Clear my data">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -54,6 +60,8 @@
                                 <option value="">Auto-detect</option>
                                 <option value="web">Website / Web app</option>
                                 <option value="ecommerce">E-commerce / Store</option>
+                                <option value="design">Design / Branding</option>
+                                <option value="writing">Writing / Content</option>
                             </select>
                         </div>
                     </header>
@@ -149,6 +157,12 @@
                                 <div class="clarify-body">
                                     <p id="clarify-question-text" class="clarify-question"></p>
                                     <p id="clarify-question-reason" class="hint"></p>
+                                    <div id="clarify-vague-resolver" class="clarify-vague-resolver hidden">
+                                        <button id="clarify-resolve-btn" class="btn btn-secondary clarify-resolve-btn" type="button">
+                                            Suggest concrete options
+                                        </button>
+                                        <span id="clarify-resolve-source" class="hint"></span>
+                                    </div>
                                     <div id="clarify-options" class="clarify-options" role="group" aria-label="Quick answer options"></div>
                                     <input
                                         id="clarify-answer-input"
@@ -187,6 +201,23 @@
                                         <button id="checklist-download-pdf-btn" class="btn btn-primary" type="button">Download Contract PDF</button>
                                     </div>
                                 </div>
+                            </section>
+
+                            <section id="version-history-card" class="card version-history-card hidden" aria-labelledby="version-history-heading">
+                                <header class="card-header">
+                                    <div>
+                                        <h3 id="version-history-heading" class="section-title">Version History</h3>
+                                        <p class="card-subtitle">Saved snapshots of this session (PII-masked only). Load any version or compare two side by side.</p>
+                                    </div>
+                                    <div class="diff-picker" id="diff-picker">
+                                        <select id="diff-from-select" class="select" aria-label="Compare from version"></select>
+                                        <span class="hint">vs</span>
+                                        <select id="diff-to-select" class="select" aria-label="Compare to version"></select>
+                                        <button id="diff-compare-btn" class="btn btn-secondary" type="button">Compare Diff</button>
+                                    </div>
+                                </header>
+                                <div id="version-history-list" class="version-history-list"></div>
+                                <div id="version-diff-output" class="version-diff-output hidden"></div>
                             </section>
 
                             <nav class="tabs hidden" id="tab-nav" aria-label="Results tabs">
@@ -352,6 +383,46 @@
             </div>
         </main>
 
+        <!-- Opt-In AI Live Masked-Payload Preview Modal -->
+        <dialog class="modal" id="ai-preview-modal" aria-labelledby="ai-preview-title" aria-modal="true">
+            <div class="modal-content">
+                <header class="modal-header">
+                    <h2 id="ai-preview-title" class="section-title">AI Assist — Masked Payload Preview</h2>
+                    <button class="modal-close" id="ai-preview-close" type="button" aria-label="Close preview">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </header>
+                <div class="modal-body">
+                    <p class="modal-description">
+                        No data leaves this server until you click <strong>Confirm &amp; Send</strong>. Only the masked text and structured metadata below will be sent.
+                        <span id="ai-preview-provider-label" class="ai-provider-pill"></span>
+                    </p>
+
+                    <div class="preview-section">
+                        <h3 class="preview-heading">Masked payload text</h3>
+                        <pre id="ai-preview-masked-text" class="preview-text" tabindex="0"></pre>
+                    </div>
+
+                    <div class="preview-section">
+                        <h3 class="preview-heading">Redactions applied</h3>
+                        <ul id="ai-preview-redactions" class="redactions-list"></ul>
+                    </div>
+
+                    <div class="preview-section">
+                        <h3 class="preview-heading">Questions to send</h3>
+                        <ol id="ai-preview-questions" class="preview-questions-list"></ol>
+                    </div>
+                </div>
+                <footer class="modal-footer">
+                    <button id="ai-preview-cancel" class="btn btn-secondary" type="button">Keep AI off</button>
+                    <button id="ai-preview-send" class="btn btn-primary" type="button">Confirm &amp; Send</button>
+                </footer>
+            </div>
+        </dialog>
+
         <!-- Round 2: Command Palette -->
         <dialog class="modal" id="command-palette" aria-labelledby="command-palette-title" aria-modal="true">
             <div class="modal-content" style="max-width: 600px;">
@@ -391,6 +462,6 @@
         </footer>
     </div>
 
-    <script type="module" src="/js/main.js?v=14"></script>
+    <script type="module" src="/js/main.js?v=25"></script>
 </body>
 </html>

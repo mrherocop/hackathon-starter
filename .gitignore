@@ -18,6 +18,7 @@ venv/
 .hypothesis/
 .ruff_cache/
 .direnv/
+data/
 .coverage
 htmlcov/
 

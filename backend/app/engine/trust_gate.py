@@ -43,7 +43,13 @@ def verify_span(masked_text: str, item: EvidenceItem) -> tuple[bool, Optional[st
     return True, None
 
 
-def find_vague_terms_near_span(masked_text: str, span: Span, window: int = 50, decision_id: str | None = None) -> list[VagueTerm]:
+def find_vague_terms_near_span(
+    masked_text: str,
+    span: Span,
+    window: int = 50,
+    decision_id: str | None = None,
+    vague_terms: list[VagueTerm] | None = None,
+) -> list[VagueTerm]:
     """Find vague/hedge terms near a span (within the same sentence) relevant to decision_id."""
     sent_start = max(0, span.start - window)
     sent_end = min(len(masked_text), span.end + window)
@@ -57,8 +63,9 @@ def find_vague_terms_near_span(masked_text: str, span: Span, window: int = 50, d
             break
     window_text = masked_text[sent_start:sent_end].lower()
 
+    terms_source = vague_terms if vague_terms is not None else VAGUE_TERMS
     found = []
-    for vt in VAGUE_TERMS:
+    for vt in terms_source:
         # Simple word boundary check
         pattern = r'\b' + re.escape(vt.term.lower()) + r'\b'
         if re.search(pattern, window_text):
@@ -71,7 +78,11 @@ def find_vague_terms_near_span(masked_text: str, span: Span, window: int = 50, d
 import re
 
 
-def apply_trust_gate(masked_text: str, items: list[EvidenceItem]) -> TrustGateResult:
+def apply_trust_gate(
+    masked_text: str,
+    items: list[EvidenceItem],
+    vague_terms: list[VagueTerm] | None = None,
+) -> TrustGateResult:
     """
     Apply trust gate rules to evidence items.
     """
@@ -107,9 +118,14 @@ def apply_trust_gate(masked_text: str, items: list[EvidenceItem]) -> TrustGateRe
 
         # Check vague/hedge terms near span for ALL items with spans (not just Confirmed)
         if item.exact_text_span is not None:
-            vague_terms = find_vague_terms_near_span(masked_text, item.exact_text_span, decision_id=item.decision_id)
-            if vague_terms:
-                vague_descs = [f"'{vt.term}' ({vt.kind})" for vt in vague_terms]
+            matched_vague = find_vague_terms_near_span(
+                masked_text,
+                item.exact_text_span,
+                decision_id=item.decision_id,
+                vague_terms=vague_terms,
+            )
+            if matched_vague:
+                vague_descs = [f"'{vt.term}' ({vt.kind})" for vt in matched_vague]
                 # Add to warnings
                 warnings.append(f"[{item.decision_id}] Vague/hedge terms nearby: {', '.join(vague_descs)}")
                 # If currently Confirmed, cap at Unclear

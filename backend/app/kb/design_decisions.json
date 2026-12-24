@@ -1,0 +1,50 @@
+[
+  {
+    "id": "design.format",
+    "label": "Deliverable Formats",
+    "tier": "domain",
+    "domain": "design",
+    "keywords": ["logo", "brand", "poster", "flyer", "banner", "brochure", "ui", "ux", "figma", "illustration", "design", "mockup"],
+    "question": "Which final file formats should be delivered?",
+    "priority": "Blocking",
+    "weight": 9,
+    "activates_on": ["logo", "brand", "poster", "flyer", "banner", "brochure", "figma", "illustration"],
+    "options": ["PNG/JPG", "SVG (vector)", "PDF (print-ready)", "Figma source", "AI/PSD source", "All common formats"]
+  },
+  {
+    "id": "design.medium",
+    "label": "Print vs Digital",
+    "tier": "domain",
+    "domain": "design",
+    "keywords": ["print", "digital", "poster", "flyer", "brochure", "billboard", "social media", "instagram", "web"],
+    "question": "Is this design for digital screens, print, or both?",
+    "priority": "Blocking",
+    "weight": 8,
+    "activates_on": ["print", "poster", "flyer", "brochure", "billboard", "logo"],
+    "options": ["Digital only (RGB)", "Print only (CMYK)", "Both print and digital"]
+  },
+  {
+    "id": "design.brand_assets",
+    "label": "Brand Guidelines & Assets",
+    "tier": "domain",
+    "domain": "design",
+    "keywords": ["brand", "logo", "colors", "palette", "font", "typography", "guidelines", "style guide"],
+    "question": "Do you have existing brand colors, fonts, or logos to follow?",
+    "priority": "Important",
+    "weight": 7,
+    "activates_on": ["logo", "brand", "poster", "brochure", "figma", "illustration"],
+    "options": ["Yes, full brand kit", "Partial (logo only)", "No, create from scratch"]
+  },
+  {
+    "id": "design.dimensions",
+    "label": "Dimensions & Sizes",
+    "tier": "domain",
+    "domain": "design",
+    "keywords": ["size", "dimensions", "aspect ratio", "px", "a4", "a3", "1080", "square", "vertical", "horizontal"],
+    "question": "What exact dimensions or aspect ratios are required?",
+    "priority": "Important",
+    "weight": 7,
+    "activates_on": ["poster", "flyer", "banner", "brochure", "social media", "instagram"],
+    "options": ["A4 / A3 print", "1080x1080 (square)", "1080x1920 (story/reel)", "1920x1080 (landscape)", "Custom sizes"]
+  }
+]

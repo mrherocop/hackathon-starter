@@ -14,6 +14,7 @@ from .silence import run_silence_analysis, detect_domains
 from .trust_gate import apply_trust_gate
 from .hidden_scope import find_hidden_scope
 from .questions_brief import build_questions, build_brief
+from .contradictions import detect_contradictions
 
 
 # Simple redaction patterns (email, phone, URL, etc.)
@@ -122,10 +123,13 @@ def analyse(
     # Build brief
     brief = build_brief(items, kb_decisions)
 
+    # Detect contradicting scope statements
+    contradiction_warnings = detect_contradictions(masked_text)
+
     # Build meta
     meta = Meta(
         engine="rules",
-        warnings=trust_result.warnings
+        warnings=list(trust_result.warnings) + contradiction_warnings
     )
 
     return AnalyseResponse(

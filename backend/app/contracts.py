@@ -169,3 +169,75 @@ class MergeResponse(BaseModel):
     brief: Brief
     answered_count: int
     total_questions: int
+
+
+# --- Round 2/3: Versioning, Diff & Share Models ---
+
+class VersionMeta(BaseModel):
+    """Metadata for a saved version snapshot."""
+    created_at: str
+    label: Optional[str] = None
+    source: Literal["manual", "auto_merge", "ai_enhanced"] = "manual"
+    points_count: int
+    confirmed_count: int
+    questions_count: int
+
+
+class Version(BaseModel):
+    """A saved snapshot of an analysis (PII-masked data only)."""
+    version_id: str = ""
+    session_id: str = ""
+    masked_text: str
+    redactions: list[Redaction] = []
+    detected_domains: list[str] = []
+    points: list[EvidenceItem] = []
+    hidden_scope: list[HiddenScopeItem] = []
+    questions: list[Question] = []
+    brief: Brief
+    meta: Meta = Field(default_factory=Meta)
+    version_meta: Optional[VersionMeta] = None
+
+
+class VersionListResponse(BaseModel):
+    session_id: str
+    versions: list[Version]
+    current_version_id: Optional[str] = None
+
+
+class DiffRequest(BaseModel):
+    session_id: str
+    from_version_id: str
+    to_version_id: str
+
+
+class FieldDiff(BaseModel):
+    decision_id: str
+    label: str
+    old_value: Optional[str] = None
+    new_value: Optional[str] = None
+    old_status: Optional[Status] = None
+    new_status: Optional[Status] = None
+    change_type: Literal["added", "removed", "modified", "unchanged"] = "unchanged"
+
+
+class DiffResponse(BaseModel):
+    from_version_id: str
+    to_version_id: str
+    field_diffs: list[FieldDiff]
+    added_questions: list[Question]
+    removed_questions: list[Question]
+    added_points: list[EvidenceItem]
+    removed_points: list[EvidenceItem]
+    summary: str
+
+
+class ShareRequest(BaseModel):
+    version: Version
+    expires_in_days: int = Field(default=7, ge=1, le=30)
+    allow_comments: bool = False
+
+
+class ShareResponse(BaseModel):
+    share_id: str
+    url: str
+    expires_at: str

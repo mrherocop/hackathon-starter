@@ -1,0 +1,24 @@
+[
+  {
+    "trigger": "logo",
+    "implications": [
+      "Editable vector source files (SVG/AI)",
+      "Color variations (dark, light, monochrome)",
+      "Favicon and social media profile exports",
+      "Basic font and color usage guide"
+    ],
+    "question": "Should the logo package include editable vector source files, light/dark variations, favicon sizes, and a usage guide?",
+    "domain": "design"
+  },
+  {
+    "trigger": "print",
+    "implications": [
+      "CMYK color conversion",
+      "Bleed and crop marks for the printer",
+      "300 DPI high-resolution export",
+      "Print-ready PDF/X formatting"
+    ],
+    "question": "Should print deliverables include CMYK conversion, bleed/crop marks, and 300 DPI PDF/X files?",
+    "domain": "design"
+  }
+]

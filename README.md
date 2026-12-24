@@ -57,10 +57,12 @@ flowchart LR
 
 ## Key Features
 
-- **Zero-dependency Contract PDF Generator** — [backend/app/pdf_generator.py](backend/app/pdf_generator.py) generates real multi-page PDF 1.4 documents with brand earth-tone styling, grouped scope tables, terms, and Client / Freelancer signature blocks (no LaTeX or external PDF library needed).
+- **Zero-dependency Contract PDF Generator** — [backend/app/pdf_generator.py](backend/app/pdf_generator.py) generates real multi-page PDF 1.4 draft scope summaries with grouped scope tables, terms, and confirmation/sign-off boxes (no LaTeX or external PDF library needed).
+- **Persistent Version History, Visual Diff & Share Links** — Save/load/delete PII-masked snapshots (`GET/POST/DELETE /api/versions`), compare any two versions side by side (`POST /api/diff`), and generate expiring 7-day read-only, HTML-escaped share links (`POST /api/share`, `GET /share/{share_id}`).
+- **Opt-In AI Assist, Live Masked Preview & Vague-Term Resolver** — Powered by OpenAI-compatible / NVIDIA NIM (`nvidia/nemotron-3.5-super-vl-120b-a55b`), with a zero-network masked-payload preview modal, circuit breaker, fail-open to rules-only, bounded AI follow-up questions (`0`–`6`), plain-English explanations, and inline **✨ Tailor options (AI)** in both the form and checklist.
+- **4 Domain Knowledge Bases & Contradiction Detection** — Active JSON packs for **Universal**, **Web**, **E-commerce**, **Design**, and **Writing** (28 decisions, 18 hidden-scope triggers, Hinglish support) plus rule-based contradiction warnings in [backend/app/engine/contradictions.py](backend/app/engine/contradictions.py).
 - **Local PII Masking** — [backend/app/privacy/masker.py](backend/app/privacy/masker.py) redacts 6+ sensitive patterns with exact post-redaction offsets.
 - **In-Memory TTL Cache & Rate Limiting** — [backend/app/privacy/cache.py](backend/app/privacy/cache.py) (15-min TTL, LRU cap 200) and [backend/app/rate_limiter.py](backend/app/rate_limiter.py).
-- **Domain Knowledge Bases & Hinglish Support** — Modular JSON packs under [backend/app/kb/](backend/app/kb/) covering universal core, web, e-commerce, vague/hedge terms, and hidden-scope triggers.
 - **Accessible, Zero-Build Frontend** — Plain HTML/CSS/Vanilla ES modules with design tokens ([frontend/css/tokens.css](frontend/css/tokens.css)), keyboard navigation, and WCAG AA contrast verified by [frontend/tools/check_contrast.py](frontend/tools/check_contrast.py).
 
 ---
@@ -130,8 +132,13 @@ All outgoing AI payloads contain **only PII-masked text and structured decision 
 | `GET` | `/api/health` | Service health check |
 | `POST` | `/api/analyse` | Mask PII, run rules engine (and optional AI), return evidence, hidden scope, questions, and brief |
 | `POST` | `/api/merge` | Merge client reply / clarification form answers into the existing analysis |
-| `POST` | `/api/export` | Generate and return a contract-ready PDF (`application/pdf`, base64-encoded) |
-| `POST` | `/api/ai-preview` | Preview the masked payload that would be sent to an AI provider |
+| `POST` | `/api/export` | Generate and return a draft scope summary PDF (`application/pdf`, base64-encoded) |
+| `POST` | `/api/ai-preview` | Zero-network preview of the exact PII-masked payload sent to AI |
+| `POST` | `/api/resolve-vague` | Resolve vague terms or tailor question options via KB / optional AI |
+| `GET` / `POST` / `DELETE` | `/api/versions` | List, save, load, and delete PII-masked version snapshots |
+| `POST` | `/api/diff` | Compute field-level diff between any two saved versions |
+| `POST` | `/api/share` | Create an expiring 7-day read-only share link |
+| `GET` | `/share/{share_id}` | Render HTML-escaped read-only brief (styled `404` when expired/missing) |
 
 ---
 
