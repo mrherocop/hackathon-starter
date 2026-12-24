@@ -158,11 +158,27 @@ async def analyse_request(
 
         try:
             ai_request = build_ai_enhance_request(masked_text, payload.domain, response.points, response.questions)
+            covered_topics = {
+                p.decision_id.split(".")[-1]
+                for p in response.points
+                if p.verification_status in ("Confirmed", "Unclear") and p.exact_text_span is not None
+            }
+            extracted_summary = [
+                f"{p.decision_id}: {p.extracted_value or p.exact_text_span.text} [{p.verification_status}]"
+                for p in response.points
+                if p.exact_text_span is not None
+            ]
             # Run evidence enhancement and extra question generation in parallel
             # so slow/timed-out evidence enhancement never blocks custom AI questions.
             ai_response, extra_qs = await asyncio.gather(
                 apply_ai(ai_request, masked_text, response.points),
-                generate_extra_questions(masked_text, payload.domain, response.questions),
+                generate_extra_questions(
+                    masked_text,
+                    payload.domain,
+                    response.questions,
+                    covered_topics=covered_topics,
+                    extracted_summary=extracted_summary,
+                ),
                 return_exceptions=True,
             )
 
@@ -197,7 +213,7 @@ async def analyse_request(
                     }
                     for q in extra_qs
                 ]
-                deduped = filter_ai_extra_questions(raw_dicts, response.questions)
+                deduped = filter_ai_extra_questions(raw_dicts, response.questions, covered_topics=covered_topics)
                 if deduped:
                     response.questions = response.questions + deduped
                     response.meta.ai_model = response.meta.ai_model or get_ai_config().model

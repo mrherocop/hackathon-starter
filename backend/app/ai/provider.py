@@ -333,12 +333,14 @@ def filter_ai_extra_questions(
     raw_items: list,
     existing_questions: list[Question],
     max_questions: int = MAX_AI_EXTRA_QUESTIONS,
+    covered_topics: set[str] | None = None,
 ) -> list[Question]:
     """
     Deterministic guardrails for AI-generated follow-up questions:
     - Must be a real question ending with '?'
     - Must be concise (<= 28 words)
     - Deduplicated against existing KB and already-accepted AI questions
+    - Drops questions re-asking topics already covered in the client request
     - Bounded by max_questions (default 6, configurable via AI_MAX_EXTRA_QUESTIONS)
     - Always tagged source='ai'
     """
@@ -347,6 +349,15 @@ def filter_ai_extra_questions(
     seen_texts = [q.text for q in existing_questions]
     accepted: list[Question] = []
     valid_priorities = {"Blocking", "Important", "Nice to have"}
+    blocked_topics = {t.lower() for t in (covered_topics or set())}
+
+    topic_keywords = {
+        "budget": ("budget", "price", "pricing", "cost", "how much"),
+        "deadline": ("deadline", "timeline", "completion date", "launch date", "when do you need"),
+        "revisions": ("revision", "revisions", "rounds of edits"),
+        "content_owner": ("who provides", "content owner", "provide text", "supply content"),
+        "page_count": ("how many pages", "page count", "number of pages"),
+    }
 
     for idx, raw in enumerate(raw_items or []):
         if len(accepted) >= max_questions:
@@ -359,6 +370,13 @@ def filter_ai_extra_questions(
         if len(text.split()) > MAX_AI_QUESTION_WORDS:
             continue
         if _is_duplicate_question(text, seen_texts):
+            continue
+
+        text_lower = text.lower()
+        if any(
+            topic in blocked_topics and any(kw in text_lower for kw in kws)
+            for topic, kws in topic_keywords.items()
+        ):
             continue
 
         priority = str(raw.get("priority") or "Important").strip()
@@ -391,10 +409,12 @@ async def generate_extra_questions(
     masked_text: str,
     domain: str | None,
     existing_questions: list[Question],
+    covered_topics: set[str] | None = None,
+    extracted_summary: list[str] | None = None,
 ) -> list[Question]:
     """
     Ask the configured OpenAI-compatible / NVIDIA NIM model for 0..MAX_AI_EXTRA_QUESTIONS
-    tailored follow-up questions covering gaps NOT already in existing_questions.
+    tailored follow-up questions covering gaps NOT already in existing_questions or covered_topics.
     Fails open to [] on any error, timeout, or open circuit breaker.
     """
     if _circuit_breaker.is_open():
@@ -406,10 +426,14 @@ async def generate_extra_questions(
 
     cfg = get_config()
     existing_list = "\n".join(f"- {q.text}" for q in existing_questions) or "- (none)"
+    covered_list = ", ".join(sorted(covered_topics or set())) or "none"
+    summary_list = "\n".join(f"- {line}" for line in (extracted_summary or [])) or "- (none yet)"
     prompt = (
         f"You are scoping a freelance project request (domain: {domain or 'auto-detect'}).\n"
         f"Masked client request:\n\"\"\"{masked_text[:1500]}\"\"\"\n\n"
-        f"Questions already asked by the built-in checklist:\n{existing_list}\n\n"
+        f"Already extracted by the rules engine (do NOT re-ask Confirmed items):\n{summary_list}\n\n"
+        f"Topics ALREADY mentioned in the request (do NOT ask about these again unless completely unclear): {covered_list}\n\n"
+        f"Questions already asked by the built-in checklist (do NOT repeat or rephrase these):\n{existing_list}\n\n"
         f"Return STRICT JSON ONLY: a list of 0 to {MAX_AI_EXTRA_QUESTIONS} NEW, relevant, request-specific questions "
         f"for important missing details NOT covered above. Return [] if nothing important is missing.\n"
         f"Do NOT invent facts. Do NOT repeat existing questions. Each question must end with '?' and be under 25 words.\n"
@@ -444,7 +468,7 @@ async def generate_extra_questions(
         parsed = json.loads(raw)
         _circuit_breaker.record_success()
         if isinstance(parsed, list):
-            return filter_ai_extra_questions(parsed, existing_questions, MAX_AI_EXTRA_QUESTIONS)
+            return filter_ai_extra_questions(parsed, existing_questions, MAX_AI_EXTRA_QUESTIONS, covered_topics=covered_topics)
         return []
     except Exception:
         _circuit_breaker.record_failure()
